@@ -1,9 +1,11 @@
 "use client";
 
-import { useId, useState, type RefObject } from "react";
+import { useId, useRef, useState, type RefObject } from "react";
+import { ConfirmPanel } from "@/components/confirm-panel";
 import { KeyHint } from "@/components/key-hint";
 import { enqueue } from "@/lib/changes/store";
 import type { Exercise } from "@/lib/exercises/data";
+import { findSimilarExercise } from "@/lib/exercises/similar";
 import styles from "./exercise-picker.module.scss";
 
 export function ExercisePicker({
@@ -26,17 +28,27 @@ export function ExercisePicker({
   let [query, setQuery] = useState("");
   let [activeIndex, setActiveIndex] = useState(-1);
   let [inputFocused, setInputFocused] = useState(false);
+  let [confirmingDuplicate, setConfirmingDuplicate] = useState(false);
+  let ownRef = useRef<HTMLInputElement>(null);
+  let inputRef = searchRef ?? ownRef;
   let listboxId = useId();
 
   let trimmedQuery = query.trim();
-  let filtered = exercises.filter((exercise) =>
-    exercise.name.toLowerCase().includes(query.toLowerCase()),
+  let similar = trimmedQuery.length >= 3 ? findSimilarExercise(trimmedQuery, exercises) : undefined;
+  let filtered = exercises.filter(
+    (exercise) => exercise === similar || exercise.name.toLowerCase().includes(query.toLowerCase()),
   );
 
   function pick(exerciseId: string, exerciseName: string) {
     setQuery("");
     setActiveIndex(-1);
+    setConfirmingDuplicate(false);
     onPick(exerciseId, exerciseName);
+  }
+
+  function cancelDuplicate() {
+    setConfirmingDuplicate(false);
+    inputRef.current?.focus();
   }
 
   function createAndPick() {
@@ -68,6 +80,7 @@ export function ExercisePicker({
 
   function select(option: (typeof options)[number]) {
     if (option.exercise) pick(option.exercise.id, option.exercise.name);
+    else if (similar) setConfirmingDuplicate(true);
     else createAndPick();
   }
 
@@ -100,7 +113,7 @@ export function ExercisePicker({
   return (
     <div className={styles.picker}>
       <input
-        ref={searchRef}
+        ref={inputRef}
         type="search"
         role="combobox"
         aria-label={label}
@@ -115,12 +128,18 @@ export function ExercisePicker({
         onChange={(e) => {
           setQuery(e.target.value);
           setActiveIndex(-1);
+          setConfirmingDuplicate(false);
         }}
         onKeyDown={handleKeyDown}
         onFocus={() => setInputFocused(true)}
         onBlur={() => setInputFocused(false)}
         className={styles.search}
       />
+      {confirmingDuplicate && similar ? (
+        <ConfirmPanel confirmLabel="Create anyway" onConfirm={createAndPick} onCancel={cancelDuplicate} className={styles.duplicate}>
+          &ldquo;{similar.name}&rdquo; already exists. Create &ldquo;{trimmedQuery}&rdquo; as a separate exercise anyway?
+        </ConfirmPanel>
+      ) : null}
       <ul id={listboxId} role="listbox" aria-label="Exercises" className={styles.results}>
         {options.map((option, index) => (
           <li
