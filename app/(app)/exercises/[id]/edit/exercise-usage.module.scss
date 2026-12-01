@@ -1,0 +1,46 @@
+@use "../../../../../styles/variables" as *;
+
+.section {
+  margin-top: $space-6;
+}
+
+.heading {
+  font-size: $font-size-lg;
+  margin-bottom: $space-2;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: $font-size-sm;
+}
+
+.sessionList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  margin-bottom: $space-2;
+  list-style: none;
+}
+
+.sessionLink {
+  @include tap-target-sm;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  padding: 0 $space-3;
+  border: 1px solid var(--border);
+  border-radius: $radius;
+  background: var(--surface);
+}
+
+.deleteButton {
+  @include tap-target;
+  width: 100%;
+  border: 2px solid var(--danger);
+  border-radius: $radius;
+  background: none;
+  color: var(--danger);
+  font-weight: 600;
+  cursor: pointer;
+}

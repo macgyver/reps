@@ -1,20 +1,27 @@
 "use client";
 
 import { useId, useState, type RefObject } from "react";
+import { KeyHint } from "@/components/key-hint";
 import { enqueue } from "@/lib/changes/store";
 import type { Exercise } from "@/lib/exercises/data";
 import styles from "./exercise-picker.module.scss";
 
 export function ExercisePicker({
-  searchRef,
-  sessionId,
+  label,
   exercises,
-  nextPosition,
+  onPick,
+  onEscape,
+  searchRef,
+  describedBy,
+  autoFocus,
 }: {
-  searchRef: RefObject<HTMLInputElement | null>;
-  sessionId: string;
+  label: string;
   exercises: Exercise[];
-  nextPosition: number;
+  onPick: (exerciseId: string, exerciseName: string) => void;
+  onEscape?: () => void;
+  searchRef?: RefObject<HTMLInputElement | null>;
+  describedBy?: string;
+  autoFocus?: boolean;
 }) {
   let [query, setQuery] = useState("");
   let [activeIndex, setActiveIndex] = useState(-1);
@@ -26,24 +33,13 @@ export function ExercisePicker({
     exercise.name.toLowerCase().includes(query.toLowerCase()),
   );
 
-  function add(exerciseId: string, exerciseName: string) {
-    enqueue(
-      {
-        kind: "addSessionExercise",
-        sessionExerciseId: crypto.randomUUID(),
-        sessionId,
-        exerciseId,
-        exerciseName,
-        position: nextPosition,
-      },
-      `Added ${exerciseName} to session`,
-    );
+  function pick(exerciseId: string, exerciseName: string) {
     setQuery("");
     setActiveIndex(-1);
-    searchRef.current?.focus();
+    onPick(exerciseId, exerciseName);
   }
 
-  function createAndAdd() {
+  function createAndPick() {
     let exerciseId = crypto.randomUUID();
     enqueue(
       {
@@ -57,12 +53,12 @@ export function ExercisePicker({
       },
       `Created exercise ${trimmedQuery}`,
     );
-    add(exerciseId, trimmedQuery);
+    pick(exerciseId, trimmedQuery);
   }
 
   let options = [
     ...(trimmedQuery.length >= 3
-      ? [{ key: "create", label: `+ Create \u201c${trimmedQuery}\u201d`, exercise: null }]
+      ? [{ key: "create", label: `+ Create “${trimmedQuery}”`, exercise: null }]
       : []),
     ...filtered.map((exercise) => ({ key: exercise.id, label: exercise.name, exercise })),
   ];
@@ -71,8 +67,8 @@ export function ExercisePicker({
   let enterTarget = active ?? (inputFocused && options[0]?.key === "create" ? options[0] : null);
 
   function select(option: (typeof options)[number]) {
-    if (option.exercise) add(option.exercise.id, option.exercise.name);
-    else createAndAdd();
+    if (option.exercise) pick(option.exercise.id, option.exercise.name);
+    else createAndPick();
   }
 
   function moveActive(index: number) {
@@ -96,7 +92,8 @@ export function ExercisePicker({
     } else if (e.key === "Escape") {
       e.preventDefault();
       if (active) setActiveIndex(-1);
-      else setQuery("");
+      else if (query) setQuery("");
+      else onEscape?.();
     }
   }
 
@@ -106,12 +103,14 @@ export function ExercisePicker({
         ref={searchRef}
         type="search"
         role="combobox"
-        aria-label="Search exercises to add"
+        aria-label={label}
+        aria-describedby={describedBy}
         aria-autocomplete="list"
         aria-expanded={options.length > 0}
         aria-controls={listboxId}
         aria-activedescendant={active ? optionId(active.key) : undefined}
-        placeholder="Search exercises to add"
+        placeholder={label}
+        autoFocus={autoFocus}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -135,11 +134,7 @@ export function ExercisePicker({
             onMouseMove={() => index !== activeIndex && setActiveIndex(index)}
           >
             {option.label}
-            {option === enterTarget ? (
-              <svg className={styles.enterIcon} viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 5v7a3 3 0 0 1-3 3H5M9 11l-4 4 4 4" />
-              </svg>
-            ) : null}
+            {option === enterTarget ? <KeyHint className={styles.enterIcon} /> : null}
           </li>
         ))}
       </ul>

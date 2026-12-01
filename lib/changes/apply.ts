@@ -14,6 +14,10 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
   let result = { ...session } as T;
 
   for (let { payload: p } of pending(changes)) {
+    if (p.kind === "deleteExercise") {
+      exercises = exercises.filter((e) => e.exerciseId !== p.exerciseId);
+      continue;
+    }
     if (!("sessionId" in p) || p.sessionId !== session.id) continue;
 
     if (p.kind === "updateSessionDate") {
@@ -27,9 +31,16 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
           position: p.position,
           exerciseId: p.exerciseId,
           exerciseName: p.exerciseName,
+          settings: null,
           sets: [],
         },
       ].sort((a, b) => a.position - b.position);
+    } else if (p.kind === "changeSessionExercise") {
+      exercises = exercises.map((e) =>
+        e.id === p.sessionExerciseId ? { ...e, exerciseId: p.exerciseId, exerciseName: p.exerciseName } : e,
+      );
+    } else if (p.kind === "updateExerciseSettings") {
+      exercises = exercises.map((e) => (e.id === p.sessionExerciseId ? { ...e, settings: p.settings } : e));
     } else if (p.kind === "removeSessionExercise") {
       exercises = exercises.filter((e) => e.id !== p.sessionExerciseId);
     } else if (p.kind === "logSet") {
@@ -86,7 +97,8 @@ export function applyToSessions(sessions: SessionWithSets[], changes: Change[]):
   }
   return [...created, ...sessions]
     .map((s) => applyToSession(s, changes))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    // Newest first, with not-yet-started (undated) sessions above them all.
+    .sort((a, b) => (b.createdAt ?? "￿").localeCompare(a.createdAt ?? "￿"));
 }
 
 export function applyToExercises(exercises: Exercise[], changes: Change[]): Exercise[] {
@@ -120,6 +132,10 @@ export function applyToExercises(exercises: Exercise[], changes: Change[]): Exer
             }
           : e,
       );
+    } else if (p.kind === "deleteExercise") {
+      list = list
+        .filter((e) => e.id !== p.exerciseId)
+        .map((e) => (e.parentExerciseId === p.exerciseId ? { ...e, parentExerciseId: null } : e));
     }
   }
   if (list === exercises) return list;

@@ -98,7 +98,8 @@
   font-style: italic;
 }
 
-.empty {
+.empty,
+.settings {
   color: var(--muted);
   font-size: $font-size-sm;
 }

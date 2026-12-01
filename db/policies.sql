@@ -15,6 +15,25 @@ create policy "exercises_insert_own" on "exercises" as permissive for insert to 
 drop policy if exists "exercises_update_own" on "exercises";
 create policy "exercises_update_own" on "exercises" as permissive for update to "authenticated" using (created_by = auth.uid()) with check (created_by = auth.uid());
 
+drop policy if exists "exercises_delete_own" on "exercises";
+create policy "exercises_delete_own" on "exercises" as permissive for delete to "authenticated" using (created_by = auth.uid());
+
+-- Deletes an exercise and the caller's own uses of it (their sets go via
+-- cascade) in one transaction. Runs as the caller, so RLS scopes the
+-- session_exercises delete to their sessions; if someone else's session still
+-- uses the exercise, the foreign key aborts the whole thing. Deleting an
+-- already-deleted exercise is a no-op, so a replayed change succeeds.
+create or replace function delete_exercise(target uuid) returns void
+language plpgsql security invoker as $$
+begin
+  if exists (select 1 from exercises where id = target and created_by is distinct from auth.uid()) then
+    raise exception 'Only the person who created an exercise can delete it';
+  end if;
+  delete from session_exercises where exercise_id = target;
+  delete from exercises where id = target;
+end;
+$$;
+
 drop policy if exists "sessions_all_own" on "sessions";
 create policy "sessions_all_own" on "sessions" as permissive for all to "authenticated" using (user_id = auth.uid()) with check (user_id = auth.uid());
 

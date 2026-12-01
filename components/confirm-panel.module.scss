@@ -1,0 +1,39 @@
+@use "../styles/variables" as *;
+
+.panel {
+  flex: 1;
+  min-width: 0;
+  padding: $space-1 0;
+}
+
+.message {
+  font-size: $font-size-sm;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: $space-2;
+  margin-top: $space-2;
+}
+
+.cancel,
+.confirm {
+  @include tap-target-sm;
+  padding: 0 $space-3;
+  border: none;
+  border-radius: $radius;
+  font-size: $font-size-sm;
+  cursor: pointer;
+}
+
+.cancel {
+  background: none;
+  color: var(--accent);
+}
+
+.confirm {
+  background: var(--danger);
+  color: var(--accent-foreground);
+  font-weight: 600;
+}

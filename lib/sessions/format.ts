@@ -6,29 +6,24 @@ export function formatSet(weight: number | null, reps: number | null): string {
   );
 }
 
-// Day/month and hour/minute only — no year, no seconds. For a list of
-// recent sessions, those two just add noise.
+export function formatSets(sets: { weight: number | null; reps: number | null }[], settings: string | null): string {
+  let text = sets.map((set) => formatSet(set.weight, set.reps)).join(", ");
+  return settings ? `${text} · Settings: ${settings}` : text;
+}
+
+// Numeric day/month and hour/minute only — e.g. "9/27, 3:05 PM". For a list
+// of recent sessions, year and seconds just add noise.
 export function formatSessionDate(isoDate: string): string {
   return new Date(isoDate).toLocaleString(undefined, {
-    month: "short",
+    month: "numeric",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
   });
 }
 
-// Full month name, day only — e.g. "July 10" — for the small date label
-// while running a session.
-export function formatDateLabel(isoDate: string): string {
-  return new Date(isoDate).toLocaleDateString(undefined, {
-    month: "long",
-    day: "numeric",
-  });
-}
-
 export function formatMonthDay(isoDate: string): string {
-  let date = new Date(isoDate);
-  return `${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
+  return new Date(isoDate).toLocaleDateString(undefined, { month: "numeric", day: "numeric" });
 }
 
 export function formatTimeAgo(isoDate: string): string {

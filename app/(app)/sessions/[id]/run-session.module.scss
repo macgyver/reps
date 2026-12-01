@@ -152,10 +152,34 @@
   resize: vertical;
 }
 
+.settingsInput {
+  @extend .input;
+  font-size: $font-size-base;
+}
+
+.hint {
+  font-size: $font-size-xs;
+}
+
 .formButtons {
   display: flex;
   align-items: center;
   gap: $space-3;
+}
+
+// Symmetric inline padding reserves room for the key hint on the right while
+// keeping the label centred across the whole button.
+.logButton,
+.logAndCompleteButton {
+  position: relative;
+  padding-inline: calc($space-3 + 2.4em);
+}
+
+.keyHint {
+  position: absolute;
+  right: $space-3;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .logButton {

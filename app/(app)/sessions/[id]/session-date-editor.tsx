@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { enqueue } from "@/lib/changes/store";
-import { formatDateLabel, formatSessionDate } from "@/lib/sessions/format";
+import { formatMonthDay, formatSessionDate } from "@/lib/sessions/format";
 import styles from "./session-date-editor.module.scss";
 
 // <input type="datetime-local">'s value has no time zone — format/parse it
@@ -18,15 +18,15 @@ export function SessionDateEditor({ sessionId, createdAt }: { sessionId: string;
   let [localValue, setLocalValue] = useState(() => toDatetimeLocalValue(createdAt));
 
   if (!editing) {
-    let label = formatDateLabel(createdAt);
+    let spoken = new Date(createdAt).toLocaleDateString(undefined, { month: "long", day: "numeric" });
     return (
       <button
         type="button"
         className={styles.dateButton}
-        aria-label={`Edit workout date: ${label}`}
+        aria-label={`Edit workout date: ${spoken}`}
         onClick={() => setEditing(true)}
       >
-        {label}
+        {formatMonthDay(createdAt)}
       </button>
     );
   }

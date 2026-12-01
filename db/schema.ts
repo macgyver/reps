@@ -24,7 +24,7 @@ export const exercises = pgTable("exercises", {
   muscleGroups: text("muscle_groups").array().notNull().default([]),
   // The more general exercise this one is a variant of (e.g. "deficit
   // curtsy squat" -> "curtsy squat"), if any.
-  parentExerciseId: uuid("parent_exercise_id").references((): AnyPgColumn => exercises.id),
+  parentExerciseId: uuid("parent_exercise_id").references((): AnyPgColumn => exercises.id, { onDelete: "set null" }),
   createdBy: uuid("created_by")
     .notNull()
     .references(() => authUsers.id),
@@ -36,7 +36,9 @@ export const sessions = pgTable("sessions", {
   userId: uuid("user_id")
     .notNull()
     .references(() => authUsers.id),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  // The workout's date: null until the session is first started, then
+  // stamped and editable. (Named before it meant that.)
+  createdAt: timestamp("created_at", { withTimezone: true }),
   completedAt: timestamp("completed_at", { withTimezone: true }),
   // The exercise being shown while running the session, so it resumes in
   // place; cleared on completion. Deliberately not a foreign key: a second
@@ -54,6 +56,9 @@ export const sessionExercises = pgTable("session_exercises", {
     .notNull()
     .references(() => exercises.id),
   position: integer("position").notNull(),
+  // Free-text equipment setup (seat height, pin, grip…) for the whole
+  // exercise in this session, rather than per set.
+  settings: text("settings"),
 }).enableRLS();
 
 export const sets = pgTable("sets", {

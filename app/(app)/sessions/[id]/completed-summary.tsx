@@ -7,8 +7,12 @@ import type { SessionWithSets } from "@/lib/sessions/data";
 import { formatSet } from "@/lib/sessions/format";
 import styles from "./completed-summary.module.scss";
 
+function sessionDate(session: SessionWithSets): Date {
+  return new Date(session.createdAt ?? session.completedAt ?? Date.now());
+}
+
 function toPlainText(session: SessionWithSets): string {
-  let date = new Date(session.createdAt).toLocaleDateString(undefined, {
+  let date = sessionDate(session).toLocaleDateString(undefined, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -17,6 +21,7 @@ function toPlainText(session: SessionWithSets): string {
   let lines = [`Workout, ${date}`];
   for (let exercise of session.exercises) {
     lines.push("", exercise.exerciseName);
+    if (exercise.settings) lines.push(`  Settings: ${exercise.settings}`);
     if (exercise.sets.length === 0) lines.push("  No sets logged");
     exercise.sets.forEach((set, i) => {
       lines.push(`  ${i + 1}. ${formatSet(set.weight, set.reps)}${set.notes ? ` (${set.notes})` : ""}`);
@@ -44,7 +49,7 @@ export function CompletedSummary({ session }: { session: SessionWithSets }) {
       return null;
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return null;
-      return { text: "Couldn’t share — try Copy as text", isError: true };
+      return { text: "Couldn’t share — try Copy", isError: true };
     }
   }
 
@@ -76,16 +81,17 @@ export function CompletedSummary({ session }: { session: SessionWithSets }) {
               <rect x="8" y="8" width="12" height="12" rx="2" />
               <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
             </svg>
-            Copy as text
+            Copy
           </PopoverButton>
         </div>
       </div>
-      <p className={styles.date}>{isClient ? new Date(session.createdAt).toLocaleString() : null}</p>
+      <p className={styles.date}>{isClient ? sessionDate(session).toLocaleString() : null}</p>
 
       <ol className={styles.exerciseList}>
         {session.exercises.map((exercise) => (
           <li key={exercise.id} className={styles.exercise}>
             <h2>{exercise.exerciseName}</h2>
+            {exercise.settings ? <p className={styles.settings}>Settings: {exercise.settings}</p> : null}
             {exercise.sets.length === 0 ? (
               <p className={styles.empty}>No sets logged.</p>
             ) : (

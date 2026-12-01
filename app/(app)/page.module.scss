@@ -43,7 +43,15 @@
   padding: $space-3 $space-4;
 }
 
+.sessionLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .status {
+  flex-shrink: 0;
   font-size: $font-size-sm;
   color: var(--muted);
 }
@@ -90,7 +98,7 @@
   display: block;
 }
 
-.detailsEmpty {
+.detailsMuted {
   color: var(--muted);
 }
 

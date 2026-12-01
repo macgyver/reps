@@ -28,8 +28,7 @@ export function HomeView({ sessions: serverSessions }: { sessions: SessionWithSe
   async function createSession() {
     setFailed(false);
     let sessionId = crypto.randomUUID();
-    let createdAt = new Date().toISOString();
-    let change = await enqueue({ kind: "createSession", sessionId, createdAt }, "Created session");
+    let change = await enqueue({ kind: "createSession", sessionId, createdAt: null }, "Created session");
     if (change.status === "saved") router.push(`/sessions/${sessionId}/design`);
     else setFailed(true);
   }
@@ -55,13 +54,13 @@ export function HomeView({ sessions: serverSessions }: { sessions: SessionWithSe
           <li key={session.id} className={styles.sessionItem}>
             <div className={styles.sessionRow}>
               <Link
-                href={`/sessions/${session.id}`}
+                href={session.createdAt ? `/sessions/${session.id}` : `/sessions/${session.id}/design`}
                 className={styles.sessionLink}
                 title={summarize(session)}
               >
-                <span>{isClient ? formatSessionDate(session.createdAt) : null}</span>
+                <span className={styles.sessionLabel}>{session.createdAt ? (isClient ? formatSessionDate(session.createdAt) : null) : summarize(session)}</span>
                 <span className={styles.status}>
-                  {session.completedAt ? "Completed" : "In progress"}
+                  {session.completedAt ? "Completed" : session.createdAt ? "In progress" : "Not started"}
                 </span>
               </Link>
               <ChangeStatusMarker entityId={session.id} />
@@ -97,14 +96,17 @@ export function HomeView({ sessions: serverSessions }: { sessions: SessionWithSe
             </div>
             <div id={`session-details-${session.id}`} className={styles.details}>
               {session.exercises.length === 0 ? (
-                <p className={styles.detailsEmpty}>No exercises yet.</p>
+                <p className={styles.detailsMuted}>No exercises yet.</p>
               ) : (
                 <ul className={styles.exerciseDetailList}>
                   {session.exercises.map((exercise) => (
                     <li key={exercise.id}>
                       <span className={styles.exerciseDetailName}>{exercise.exerciseName}</span>
+                      {exercise.settings ? (
+                        <p className={styles.detailsMuted}>Settings: {exercise.settings}</p>
+                      ) : null}
                       {exercise.sets.length === 0 ? (
-                        <p className={styles.detailsEmpty}>No sets logged.</p>
+                        <p className={styles.detailsMuted}>No sets logged.</p>
                       ) : (
                         <ul className={styles.setDetailList}>
                           {exercise.sets.map((set, index) => (

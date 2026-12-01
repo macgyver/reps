@@ -55,6 +55,8 @@ export async function runChange(
           .eq("id", payload.exerciseId)
           .abortSignal(signal),
       );
+    case "deleteExercise":
+      return check(await supabase.rpc("delete_exercise", { target: payload.exerciseId }).abortSignal(signal));
     case "addSessionExercise":
       return check(
         await upsert("session_exercises", {
@@ -63,6 +65,22 @@ export async function runChange(
           exercise_id: payload.exerciseId,
           position: payload.position,
         }),
+      );
+    case "changeSessionExercise":
+      return check(
+        await supabase
+          .from("session_exercises")
+          .update({ exercise_id: payload.exerciseId })
+          .eq("id", payload.sessionExerciseId)
+          .abortSignal(signal),
+      );
+    case "updateExerciseSettings":
+      return check(
+        await supabase
+          .from("session_exercises")
+          .update({ settings: payload.settings })
+          .eq("id", payload.sessionExerciseId)
+          .abortSignal(signal),
       );
     case "removeSessionExercise":
       return check(

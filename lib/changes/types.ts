@@ -19,10 +19,11 @@ export type SetFields = {
 };
 
 export type ChangePayload =
-  | { kind: "createSession"; sessionId: string; createdAt: string }
+  | { kind: "createSession"; sessionId: string; createdAt: string | null }
   | { kind: "updateSessionDate"; sessionId: string; createdAt: string }
   | ({ kind: "createExercise" } & ExerciseFields)
   | ({ kind: "updateExercise" } & ExerciseFields)
+  | { kind: "deleteExercise"; exerciseId: string }
   | {
       kind: "addSessionExercise";
       sessionExerciseId: string;
@@ -31,6 +32,14 @@ export type ChangePayload =
       exerciseName: string;
       position: number;
     }
+  | {
+      kind: "changeSessionExercise";
+      sessionExerciseId: string;
+      sessionId: string;
+      exerciseId: string;
+      exerciseName: string;
+    }
+  | { kind: "updateExerciseSettings"; sessionExerciseId: string; sessionId: string; settings: string | null }
   | { kind: "removeSessionExercise"; sessionExerciseId: string; sessionId: string }
   | ({ kind: "logSet"; performedAt: string } & SetFields)
   | ({ kind: "updateSet" } & SetFields)

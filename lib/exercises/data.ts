@@ -54,6 +54,33 @@ export async function getExercises(): Promise<Exercise[]> {
   return ((data ?? []) as unknown as ExerciseRow[]).map(mapExercise);
 }
 
+export type ExerciseUsage = {
+  sessionCount: number;
+  recent: { sessionId: string; createdAt: string | null; setCount: number }[];
+};
+
+// The caller's sessions (RLS) that include this exercise, newest first.
+export async function getExerciseUsage(exerciseId: string, limit = 3): Promise<ExerciseUsage> {
+  let supabase = await createClient();
+  let { data, count, error } = await supabase
+    .from("sessions")
+    .select("id, createdAt:created_at, session_exercises!inner(sets(count))", { count: "exact" })
+    .eq("session_exercises.exercise_id", exerciseId)
+    .order("created_at", { ascending: false, nullsFirst: false })
+    .limit(limit);
+
+  if (error) throw error;
+  let rows = (data ?? []) as unknown as { id: string; createdAt: string | null; session_exercises: { sets: { count: number }[] }[] }[];
+  return {
+    sessionCount: count ?? rows.length,
+    recent: rows.map((row) => ({
+      sessionId: row.id,
+      createdAt: row.createdAt,
+      setCount: row.session_exercises.reduce((sum, use) => sum + (use.sets[0]?.count ?? 0), 0),
+    })),
+  };
+}
+
 export async function getExercise(id: string): Promise<Exercise | null> {
   let supabase = await createClient();
   let { data, error } = await supabase

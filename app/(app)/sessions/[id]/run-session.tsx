@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChangeStatusMarker } from "@/components/change-status";
+import { KeyHint } from "@/components/key-hint";
 import { enqueue } from "@/lib/changes/store";
 import { optionalText, parseNumber } from "@/lib/form";
 import type { LastPerformance, LoggedSet, SessionExerciseWithSets } from "@/lib/sessions/data";
-import { formatMonthDay, formatSet } from "@/lib/sessions/format";
+import { formatMonthDay, formatSet, formatSets } from "@/lib/sessions/format";
 import { useIsClient } from "@/lib/use-is-client";
 import { SessionDateEditor } from "./session-date-editor";
 import styles from "./run-session.module.scss";
+
+export type FocusTarget = "heading" | "settings";
 
 export function RunSession({
   sessionId,
@@ -21,7 +24,7 @@ export function RunSession({
   onPrev,
   onNext,
   onFinish,
-  focusHeading,
+  focusTarget,
 }: {
   sessionId: string;
   createdAt: string;
@@ -30,20 +33,30 @@ export function RunSession({
   total: number;
   lastPerformance: LastPerformance | null;
   onPrev: (() => void) | null;
-  onNext: (() => void) | null;
+  onNext: ((focus: FocusTarget) => void) | null;
   onFinish: () => void;
-  focusHeading: boolean;
+  focusTarget: FocusTarget | null;
 }) {
   let headingRef = useRef<HTMLHeadingElement>(null);
+  let settingsRef = useRef<HTMLInputElement>(null);
+  let moveOnRef = useRef<HTMLButtonElement>(null);
+  let idPrefix = useId();
   useEffect(() => {
-    if (focusHeading) headingRef.current?.focus();
-  }, [focusHeading]);
+    (focusTarget === "settings" ? settingsRef : focusTarget === "heading" ? headingRef : null)?.current?.focus();
+  }, [focusTarget]);
 
   let [formKey, setFormKey] = useState(0);
   let isClient = useIsClient();
   let [editingSet, setEditingSet] = useState<LoggedSet | null>(null);
 
   function saveSet(formData: FormData) {
+    let settings = optionalText(formData, "settings");
+    if (settings !== exercise.settings) {
+      enqueue(
+        { kind: "updateExerciseSettings", sessionId, sessionExerciseId: exercise.id, settings },
+        settings ? `Set ${exercise.exerciseName} settings to ${settings}` : `Cleared ${exercise.exerciseName} settings`,
+      );
+    }
     let fields = {
       sessionId,
       sessionExerciseId: exercise.id,
@@ -64,7 +77,15 @@ export function RunSession({
 
   function saveSetAndMoveOn(formData: FormData) {
     saveSet(formData);
-    (onNext ?? onFinish)();
+    if (onNext) onNext("settings");
+    else onFinish();
+  }
+
+  function handleFormKeyDown(event: React.KeyboardEvent<HTMLFormElement>) {
+    if (event.key !== "Enter" || !event.shiftKey || !moveOnRef.current) return;
+    if (event.target instanceof HTMLTextAreaElement) return;
+    event.preventDefault();
+    event.currentTarget.requestSubmit(moveOnRef.current);
   }
 
   function startEditingSet(set: LoggedSet) {
@@ -94,6 +115,7 @@ export function RunSession({
   let editingIndex = editingSet ? exercise.sets.findIndex((set) => set.id === editingSet.id) : -1;
   let setsBeforeForm = editingIndex === -1 ? exercise.sets : exercise.sets.slice(0, editingIndex);
   let setsAfterForm = editingIndex === -1 ? [] : exercise.sets.slice(editingIndex + 1);
+  let previousWeight = (exercise.sets.at(-1) ?? lastPerformance?.sets.at(-1))?.weight;
 
   return (
     <div className={styles.container}>
@@ -124,7 +146,7 @@ export function RunSession({
           className={`${styles.stepButton} ${styles.stepNext}`}
           aria-label="Next exercise"
           disabled={!onNext}
-          onClick={onNext ?? undefined}
+          onClick={onNext ? () => onNext("heading") : undefined}
         >
           Next
           <svg className={styles.chevron} viewBox="0 0 10 16" aria-hidden="true">
@@ -132,16 +154,14 @@ export function RunSession({
           </svg>
         </button>
       </nav>
-      <h1 ref={headingRef} tabIndex={-1} className={styles.exerciseName}>{exercise.exerciseName}</h1>
+      <h1 ref={headingRef} id={`${idPrefix}-heading`} tabIndex={-1} className={styles.exerciseName}>{exercise.exerciseName}</h1>
       {lastPerformance ? (
         <p className={styles.lastTime}>
-          Last time{isClient ? ` (${formatMonthDay(lastPerformance.performedAt)})` : null}: {lastPerformance.sets.map((set) => formatSet(set.weight, set.reps)).join(", ")}
+          Last time{isClient ? ` (${formatMonthDay(lastPerformance.performedAt)})` : null}: {formatSets(lastPerformance.sets, null)}
         </p>
       ) : null}
-      {exercise.sets.length > 0 ? (
-        <p className={styles.lastTime}>
-          This session: {exercise.sets.map((set) => formatSet(set.weight, set.reps)).join(", ")}
-        </p>
+      {lastPerformance?.settings ? (
+        <p className={styles.lastTime}>Last time settings: {lastPerformance.settings}</p>
       ) : null}
 
       {setsBeforeForm.length > 0 ? (
@@ -150,7 +170,21 @@ export function RunSession({
         </ul>
       ) : null}
 
-      <form key={editingSet ? `edit-${editingSet.id}` : `new-${formKey}`} action={saveSet} className={styles.form}>
+      <form key={editingSet ? `edit-${editingSet.id}` : `new-${formKey}`} action={saveSet} onKeyDown={handleFormKeyDown} className={styles.form}>
+        <div className={styles.field}>
+          <label htmlFor={`${idPrefix}-input`}>Settings</label>
+          <input
+            ref={settingsRef}
+            id={`${idPrefix}-input`}
+            name="settings"
+            defaultValue={(exercise.settings ?? lastPerformance?.settings) ?? undefined}
+            aria-describedby={`${idPrefix}-heading ${idPrefix}-hint`}
+            className={styles.settingsInput}
+          />
+          <span id={`${idPrefix}-hint`} className={styles.hint}>
+            Seat, pin, grip… applies to every set of this exercise.
+          </span>
+        </div>
         <fieldset className={styles.fieldset}>
           <legend className={styles.setLegend}>
             Set {editingSet ? editingIndex + 1 : exercise.sets.length + 1}
@@ -162,7 +196,7 @@ export function RunSession({
               type="number"
               step="any"
               inputMode="decimal"
-              defaultValue={editingSet?.weight ?? undefined}
+              defaultValue={(editingSet ? editingSet.weight : previousWeight) ?? undefined}
               className={styles.input}
             />
           </label>
@@ -188,8 +222,9 @@ export function RunSession({
         </fieldset>
 
         <div className={styles.formButtons}>
-          <button type="submit" className={styles.logButton}>
+          <button type="submit" className={styles.logButton} aria-keyshortcuts="Enter">
             {editingSet ? "Update set" : "Log set"}
+            <KeyHint className={styles.keyHint} />
           </button>
           {editingSet ? (
             <button type="button" className={styles.cancelEditButton} onClick={cancelEditingSet}>
@@ -198,8 +233,15 @@ export function RunSession({
           ) : null}
         </div>
         {editingSet ? null : (
-          <button type="submit" formAction={saveSetAndMoveOn} className={styles.logAndCompleteButton}>
+          <button
+            ref={moveOnRef}
+            type="submit"
+            formAction={saveSetAndMoveOn}
+            className={styles.logAndCompleteButton}
+            aria-keyshortcuts="Shift+Enter"
+          >
             {onNext ? "Log set and go to next exercise" : "Log set and finish session"}
+            <KeyHint shift className={styles.keyHint} />
           </button>
         )}
       </form>

@@ -1,0 +1,15 @@
+.hint {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 0.1em;
+}
+
+.icon {
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

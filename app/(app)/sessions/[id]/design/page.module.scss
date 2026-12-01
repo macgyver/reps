@@ -39,15 +39,37 @@
   font-size: $font-size-sm;
 }
 
+.rowButton,
 .removeButton {
   @include tap-target-sm;
   flex-shrink: 0;
   padding: 0 $space-2;
   background: none;
   border: none;
-  color: var(--danger);
+  color: var(--accent);
   font-size: $font-size-sm;
   cursor: pointer;
+}
+
+.removeButton {
+  color: var(--danger);
+}
+
+.pendingPanel {
+  flex: 1;
+  min-width: 0;
+  padding: $space-1 0;
+}
+
+.warning {
+  font-size: $font-size-sm;
+}
+
+.pendingButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: $space-2;
+  margin-top: $space-2;
 }
 
 .empty {

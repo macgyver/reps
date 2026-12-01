@@ -20,12 +20,22 @@ export function getRefs(payload: ChangePayload): Refs {
         requires: ids(payload.exerciseId, payload.parentExerciseId),
         writes: [payload.exerciseId],
       };
+    case "deleteExercise":
+      return { creates: [], requires: [payload.exerciseId], writes: [payload.exerciseId] };
     case "addSessionExercise":
       return {
         creates: [payload.sessionExerciseId],
         requires: [payload.sessionId, payload.exerciseId],
         writes: [],
       };
+    case "changeSessionExercise":
+      return {
+        creates: [],
+        requires: [payload.sessionExerciseId, payload.exerciseId],
+        writes: [payload.sessionExerciseId],
+      };
+    case "updateExerciseSettings":
+      return { creates: [], requires: [payload.sessionExerciseId], writes: [payload.sessionExerciseId] };
     case "removeSessionExercise":
       return {
         creates: [],
