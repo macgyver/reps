@@ -9,10 +9,63 @@ import { optionalText, parseNumber } from "@/lib/form";
 import type { LastPerformance, LoggedSet, SessionExerciseWithSets } from "@/lib/sessions/data";
 import { formatMonthDay, formatSet, formatSets } from "@/lib/sessions/format";
 import { useIsClient } from "@/lib/use-is-client";
+import { isWeightUnit, WEIGHT_UNITS, type WeightUnit } from "@/lib/weight-units";
 import { SessionDateEditor } from "./session-date-editor";
 import styles from "./run-session.module.scss";
 
 export type FocusTarget = "heading" | "settings";
+
+export function StepHeader({
+  sessionId,
+  createdAt,
+  label,
+  onPrev,
+  onNext,
+}: {
+  sessionId: string;
+  createdAt: string;
+  label: string;
+  onPrev: (() => void) | null;
+  onNext: (() => void) | null;
+}) {
+  return (
+    <>
+      <div className={styles.topRow}>
+        <SessionDateEditor sessionId={sessionId} createdAt={createdAt} />
+        <Link href={`/sessions/${sessionId}/design`} className={styles.editLink}>
+          Edit session
+        </Link>
+      </div>
+      <nav className={styles.stepNav} aria-label="Session steps">
+        <button
+          type="button"
+          className={styles.stepButton}
+          aria-label="Previous step"
+          disabled={!onPrev}
+          onClick={onPrev ?? undefined}
+        >
+          <svg className={styles.chevron} viewBox="0 0 10 16" aria-hidden="true">
+            <path d="M7.5 2.5 2.5 8l5 5.5" />
+          </svg>
+          Previous
+        </button>
+        <p className={styles.positionLabel}>{label}</p>
+        <button
+          type="button"
+          className={`${styles.stepButton} ${styles.stepNext}`}
+          aria-label="Next step"
+          disabled={!onNext}
+          onClick={onNext ?? undefined}
+        >
+          Next
+          <svg className={styles.chevron} viewBox="0 0 10 16" aria-hidden="true">
+            <path d="m2.5 2.5 5 5.5-5 5.5" />
+          </svg>
+        </button>
+      </nav>
+    </>
+  );
+}
 
 export function RunSession({
   sessionId,
@@ -24,7 +77,9 @@ export function RunSession({
   onPrev,
   onNext,
   onFinish,
+  completed,
   focusTarget,
+  preferredWeightUnit,
 }: {
   sessionId: string;
   createdAt: string;
@@ -35,17 +90,24 @@ export function RunSession({
   onPrev: (() => void) | null;
   onNext: ((focus: FocusTarget) => void) | null;
   onFinish: () => void;
+  completed: boolean;
   focusTarget: FocusTarget | null;
+  preferredWeightUnit: WeightUnit;
 }) {
   let headingRef = useRef<HTMLHeadingElement>(null);
   let settingsRef = useRef<HTMLInputElement>(null);
   let moveOnRef = useRef<HTMLButtonElement>(null);
+  let weightRef = useRef<HTMLInputElement>(null);
   let idPrefix = useId();
   useEffect(() => {
     (focusTarget === "settings" ? settingsRef : focusTarget === "heading" ? headingRef : null)?.current?.focus();
   }, [focusTarget]);
 
   let [formKey, setFormKey] = useState(0);
+  // Each save remounts the form for the next set; start it at the weight.
+  useEffect(() => {
+    if (formKey) weightRef.current?.focus();
+  }, [formKey]);
   let isClient = useIsClient();
   let [editingSet, setEditingSet] = useState<LoggedSet | null>(null);
 
@@ -57,14 +119,16 @@ export function RunSession({
         settings ? `Set ${exercise.exerciseName} settings to ${settings}` : `Cleared ${exercise.exerciseName} settings`,
       );
     }
+    let unit = formData.get("weightUnit");
     let fields = {
       sessionId,
       sessionExerciseId: exercise.id,
       weight: parseNumber(formData, "weight"),
+      weightUnit: isWeightUnit(unit) ? unit : defaultUnit,
       reps: parseNumber(formData, "reps"),
       notes: optionalText(formData, "notes"),
     };
-    let summary = `${formatSet(fields.weight, fields.reps)} · ${exercise.exerciseName}`;
+    let summary = `${formatSet(fields)} · ${exercise.exerciseName}`;
     if (editingSet) {
       enqueue({ kind: "updateSet", setId: editingSet.id, ...fields }, `Updated set to ${summary}`);
     } else {
@@ -100,7 +164,7 @@ export function RunSession({
     return (
       <li key={set.id} className={styles.previousSetRow}>
         <span className={styles.previousSetIndex}>Set {index + 1}</span>
-        <span>{formatSet(set.weight, set.reps)}</span>
+        <span>{formatSet(set)}</span>
         {set.notes ? <span className={styles.previousSetNotes}>{set.notes}</span> : null}
         <ChangeStatusMarker entityId={set.id} />
         <button type="button" className={styles.editSetButton} onClick={() => startEditingSet(set)}>
@@ -115,45 +179,18 @@ export function RunSession({
   let editingIndex = editingSet ? exercise.sets.findIndex((set) => set.id === editingSet.id) : -1;
   let setsBeforeForm = editingIndex === -1 ? exercise.sets : exercise.sets.slice(0, editingIndex);
   let setsAfterForm = editingIndex === -1 ? [] : exercise.sets.slice(editingIndex + 1);
-  let previousWeight = (exercise.sets.at(-1) ?? lastPerformance?.sets.at(-1))?.weight;
+  let previous = exercise.sets.at(-1) ?? lastPerformance?.sets.at(-1);
+  let defaultUnit = editingSet?.weightUnit ?? previous?.weightUnit ?? preferredWeightUnit;
 
   return (
     <div className={styles.container}>
-      <div className={styles.topRow}>
-        <SessionDateEditor sessionId={sessionId} createdAt={createdAt} />
-        <Link href={`/sessions/${sessionId}/design`} className={styles.editLink}>
-          Edit session
-        </Link>
-      </div>
-      <nav className={styles.stepNav} aria-label="Exercises">
-        <button
-          type="button"
-          className={styles.stepButton}
-          aria-label="Previous exercise"
-          disabled={!onPrev}
-          onClick={onPrev ?? undefined}
-        >
-          <svg className={styles.chevron} viewBox="0 0 10 16" aria-hidden="true">
-            <path d="M7.5 2.5 2.5 8l5 5.5" />
-          </svg>
-          Previous
-        </button>
-        <p className={styles.positionLabel}>
-          Exercise {position} of {total}
-        </p>
-        <button
-          type="button"
-          className={`${styles.stepButton} ${styles.stepNext}`}
-          aria-label="Next exercise"
-          disabled={!onNext}
-          onClick={onNext ? () => onNext("heading") : undefined}
-        >
-          Next
-          <svg className={styles.chevron} viewBox="0 0 10 16" aria-hidden="true">
-            <path d="m2.5 2.5 5 5.5-5 5.5" />
-          </svg>
-        </button>
-      </nav>
+      <StepHeader
+        sessionId={sessionId}
+        createdAt={createdAt}
+        label={`Exercise ${position} of ${total}`}
+        onPrev={onPrev}
+        onNext={onNext ? () => onNext("heading") : null}
+      />
       <h1 ref={headingRef} id={`${idPrefix}-heading`} tabIndex={-1} className={styles.exerciseName}>{exercise.exerciseName}</h1>
       {lastPerformance ? (
         <p className={styles.lastTime}>
@@ -189,17 +226,29 @@ export function RunSession({
           <legend className={styles.setLegend}>
             Set {editingSet ? editingIndex + 1 : exercise.sets.length + 1}
           </legend>
-          <label className={styles.field}>
-            Weight
-            <input
-              name="weight"
-              type="number"
-              step="any"
-              inputMode="decimal"
-              defaultValue={(editingSet ? editingSet.weight : previousWeight) ?? undefined}
-              className={styles.input}
-            />
-          </label>
+          <div className={styles.weightRow}>
+            <fieldset className={styles.unitGroup}>
+              <legend className={styles.srOnly}>Weight unit</legend>
+              {WEIGHT_UNITS.map((unit) => (
+                <label key={unit} className={styles.unitOption}>
+                  <input type="radio" name="weightUnit" value={unit} defaultChecked={unit === defaultUnit} required />
+                  {unit}
+                </label>
+              ))}
+            </fieldset>
+            <label className={styles.field}>
+              Weight
+              <input
+                ref={weightRef}
+                name="weight"
+                type="number"
+                step="any"
+                inputMode="decimal"
+                defaultValue={(editingSet ? editingSet.weight : previous?.weight) ?? undefined}
+                className={styles.input}
+              />
+            </label>
+          </div>
           <label className={styles.field}>
             Reps
             <input
@@ -240,7 +289,7 @@ export function RunSession({
             className={styles.logAndCompleteButton}
             aria-keyshortcuts="Shift+Enter"
           >
-            {onNext ? "Log set and go to next exercise" : "Log set and finish session"}
+            {onNext ? "Log set and go to next exercise" : completed ? "Log set and finish editing" : "Log set and finish session"}
             <KeyHint shift className={styles.keyHint} />
           </button>
         )}
@@ -264,7 +313,7 @@ export function RunSession({
       {onNext ? null : (
         <div className={styles.navRow}>
           <button type="button" className={styles.completeButton} onClick={onFinish}>
-            Finish session
+            {completed ? "Done editing" : "Finish session"}
           </button>
         </div>
       )}

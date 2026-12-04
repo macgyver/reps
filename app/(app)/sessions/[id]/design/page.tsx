@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getExercises } from "@/lib/exercises/data";
-import { getLastPerformances, getSessionWithSets } from "@/lib/sessions/data";
+import { getLastPerformances, getLastUsedDates, getSessionWithSets } from "@/lib/sessions/data";
 import { DesignSessionView } from "./design-session-view";
 
 export default async function DesignSessionPage({ params }: { params: Promise<{ id: string }> }) {
@@ -14,18 +14,21 @@ export default async function DesignSessionPage({ params }: { params: Promise<{ 
 
   if (!session) notFound();
   if (session.userId !== user?.id) redirect("/");
-  if (session.completedAt) redirect(`/sessions/${id}`);
 
-  let lastPerformances = await getLastPerformances(
-    session.exercises.map((exercise) => exercise.exerciseId),
-    id,
-  );
+  let [lastPerformances, lastUsed] = await Promise.all([
+    getLastPerformances(
+      session.exercises.map((exercise) => exercise.exerciseId),
+      id,
+    ),
+    getLastUsedDates(id),
+  ]);
 
   return (
     <DesignSessionView
       session={session}
       exercises={exercises}
       lastPerformances={Object.fromEntries(lastPerformances)}
+      lastUsed={lastUsed}
       renderId={crypto.randomUUID()}
     />
   );

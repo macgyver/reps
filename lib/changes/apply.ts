@@ -1,6 +1,7 @@
 import type { Exercise } from "@/lib/exercises/data";
 import type { LoggedSet, Session, SessionExercise, SessionWithSets } from "@/lib/sessions/data";
 import { getUserId, LOADED_AT } from "./store";
+import type { WeightUnit } from "@/lib/weight-units";
 import type { Change } from "./types";
 
 type OverlayExercise = SessionExercise & { sets?: LoggedSet[] };
@@ -22,6 +23,8 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
 
     if (p.kind === "updateSessionDate") {
       result.createdAt = p.createdAt;
+    } else if (p.kind === "updateSessionNotes") {
+      result.notes = p.notes;
     } else if (p.kind === "addSessionExercise") {
       if (exercises.some((e) => e.id === p.sessionExerciseId)) continue;
       exercises = [
@@ -51,7 +54,14 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
               ...e,
               sets: [
                 ...e.sets,
-                { id: p.setId, performedAt: p.performedAt, weight: p.weight, reps: p.reps, notes: p.notes },
+                {
+                  id: p.setId,
+                  performedAt: p.performedAt,
+                  weight: p.weight,
+                  weightUnit: p.weightUnit,
+                  reps: p.reps,
+                  notes: p.notes,
+                },
               ],
             },
       );
@@ -62,7 +72,9 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
           : {
               ...e,
               sets: e.sets.map((s) =>
-                s.id === p.setId ? { ...s, weight: p.weight, reps: p.reps, notes: p.notes } : s,
+                s.id === p.setId
+                  ? { ...s, weight: p.weight, weightUnit: p.weightUnit, reps: p.reps, notes: p.notes }
+                  : s,
               ),
             },
       );
@@ -71,8 +83,6 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
     } else if (p.kind === "completeSession") {
       result.completedAt = p.completedAt;
       result.currentExerciseId = null;
-    } else if (p.kind === "reopenSession") {
-      result.completedAt = null;
     }
   }
 
@@ -91,6 +101,7 @@ export function applyToSessions(sessions: SessionWithSets[], changes: Change[]):
       userId: getUserId() ?? "",
       createdAt: p.createdAt,
       completedAt: null,
+      notes: null,
       currentExerciseId: null,
       exercises: [],
     });
@@ -99,6 +110,11 @@ export function applyToSessions(sessions: SessionWithSets[], changes: Change[]):
     .map((s) => applyToSession(s, changes))
     // Newest first, with not-yet-started (undated) sessions above them all.
     .sort((a, b) => (b.createdAt ?? "￿").localeCompare(a.createdAt ?? "￿"));
+}
+
+export function applyToWeightUnit(weightUnit: WeightUnit, changes: Change[]): WeightUnit {
+  for (let { payload: p } of pending(changes)) if (p.kind === "updateWeightUnit") weightUnit = p.weightUnit;
+  return weightUnit;
 }
 
 export function applyToExercises(exercises: Exercise[], changes: Change[]): Exercise[] {

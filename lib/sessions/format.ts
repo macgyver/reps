@@ -1,14 +1,16 @@
-export function formatSet(weight: number | null, reps: number | null): string {
-  return (
-    [weight != null ? `${weight} lb` : null, reps != null ? `${reps} reps` : null]
-      .filter(Boolean)
-      .join(" × ") || "—"
-  );
+import type { WeightUnit } from "@/lib/weight-units";
+
+type SetValues = { weight: number | null; weightUnit: WeightUnit; reps: number | null };
+
+// "135 lb × 5"; reps keep their label only when there's no weight to give them context.
+export function formatSet({ weight, weightUnit, reps }: SetValues): string {
+  if (weight == null) return reps != null ? `${reps} reps` : "—";
+  return reps != null ? `${weight} ${weightUnit} × ${reps}` : `${weight} ${weightUnit}`;
 }
 
-export function formatSets(sets: { weight: number | null; reps: number | null }[], settings: string | null): string {
-  let text = sets.map((set) => formatSet(set.weight, set.reps)).join(", ");
-  return settings ? `${text} · Settings: ${settings}` : text;
+export function formatSets(sets: SetValues[], settings: string | null): string {
+  let text = sets.map(formatSet).join(", ");
+  return settings ? `${text} · ${settings}` : text;
 }
 
 // Numeric day/month and hour/minute only — e.g. "9/27, 3:05 PM". For a list
@@ -20,6 +22,18 @@ export function formatSessionDate(isoDate: string): string {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+// Time alone when it falls on the same day as `sameDayAs`; otherwise prefixed with the date.
+export function formatTime(isoDate: string, sameDayAs?: string): string {
+  let date = new Date(isoDate);
+  let time = date.toLocaleTimeString(undefined, { timeStyle: "short" });
+  if (!sameDayAs || date.toDateString() === new Date(sameDayAs).toDateString()) return time;
+  return `${formatWeekdayMonthDay(isoDate)}, ${time}`;
+}
+
+export function formatWeekdayMonthDay(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString(undefined, { weekday: "short", month: "numeric", day: "numeric" });
 }
 
 export function formatMonthDay(isoDate: string): string {

@@ -25,11 +25,13 @@ export function DesignSessionView({
   session: serverSession,
   exercises: serverExercises,
   lastPerformances,
+  lastUsed,
   renderId,
 }: {
   session: SessionWithSets;
   exercises: Exercise[];
   lastPerformances: Record<string, LastPerformance>;
+  lastUsed: Record<string, string>;
   renderId: string;
 }) {
   let changes = useChanges();
@@ -102,6 +104,7 @@ export function DesignSessionView({
             label={`Replace ${exercise.exerciseName}`}
             describedBy={sets ? warningId : undefined}
             exercises={exercises.filter((e) => e.id !== exercise.exerciseId)}
+            lastUsed={lastUsed}
             onPick={(id, name) => replace(exercise, id, name)}
             onEscape={() => closePending(`change:${exercise.id}`)}
             autoFocus
@@ -180,11 +183,11 @@ export function DesignSessionView({
         ) : null}
       </ul>
 
-      <ExercisePicker searchRef={searchRef} label="Search exercises to add" exercises={exercises} onPick={add} />
+      <ExercisePicker searchRef={searchRef} label="Search exercises to add" exercises={exercises} lastUsed={lastUsed} onPick={add} />
 
       {session.exercises.length > 0 ? (
-        <Link href={`/sessions/${session.id}`} className={styles.startButton}>
-          Start session
+        <Link href={`/sessions/${session.id}${session.completedAt ? "?edit" : ""}`} className={styles.startButton}>
+          {session.completedAt ? "Back to session" : "Start session"}
         </Link>
       ) : null}
     </main>

@@ -1,7 +1,7 @@
 "use client";
 
+import Link from "next/link";
 import { PopoverButton } from "@/components/popover-button";
-import { enqueue } from "@/lib/changes/store";
 import { useIsClient } from "@/lib/use-is-client";
 import type { SessionWithSets } from "@/lib/sessions/data";
 import { formatSet } from "@/lib/sessions/format";
@@ -24,7 +24,7 @@ function toPlainText(session: SessionWithSets): string {
     if (exercise.settings) lines.push(`  Settings: ${exercise.settings}`);
     if (exercise.sets.length === 0) lines.push("  No sets logged");
     exercise.sets.forEach((set, i) => {
-      lines.push(`  ${i + 1}. ${formatSet(set.weight, set.reps)}${set.notes ? ` (${set.notes})` : ""}`);
+      lines.push(`  ${i + 1}. ${formatSet(set)}${set.notes ? ` (${set.notes})` : ""}`);
     });
   }
   return lines.join("\n");
@@ -58,16 +58,12 @@ export function CompletedSummary({ session }: { session: SessionWithSets }) {
       <div className={styles.titleRow}>
         <h1>Session summary</h1>
         <div className={styles.shareButtons}>
-          <button
-            type="button"
-            className={styles.copyButton}
-            onClick={() => enqueue({ kind: "reopenSession", sessionId: session.id }, "Reopened session for editing")}
-          >
+          <Link href={`/sessions/${session.id}?edit`} className={styles.copyButton}>
             <svg className={styles.buttonIcon} viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
             </svg>
             Edit
-          </button>
+          </Link>
           {canShare ? (
             <PopoverButton className={styles.copyButton} action={share}>
               <svg className={styles.buttonIcon} viewBox="0 0 24 24" aria-hidden="true">
@@ -99,7 +95,7 @@ export function CompletedSummary({ session }: { session: SessionWithSets }) {
                 {exercise.sets.map((set, setIndex) => (
                   <li key={set.id} className={styles.set}>
                     <span className={styles.setIndex}>#{setIndex + 1}</span>
-                    <span>{formatSet(set.weight, set.reps)}</span>
+                    <span>{formatSet(set)}</span>
                     {set.notes ? <span className={styles.notes}>{set.notes}</span> : null}
                   </li>
                 ))}

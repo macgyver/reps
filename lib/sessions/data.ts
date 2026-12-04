@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import type { WeightUnit } from "@/lib/weight-units";
 
 export type SessionExercise = {
   id: string;
@@ -13,6 +14,7 @@ export type Session = {
   userId: string;
   createdAt: string | null;
   completedAt: string | null;
+  notes: string | null;
   currentExerciseId: string | null;
   exercises: SessionExercise[];
 };
@@ -21,6 +23,7 @@ export type LoggedSet = {
   id: string;
   performedAt: string | null;
   weight: number | null;
+  weightUnit: WeightUnit;
   reps: number | null;
   notes: string | null;
 };
@@ -39,6 +42,7 @@ const SESSION_WITH_SETS_SELECT = `
   userId:user_id,
   createdAt:created_at,
   completedAt:completed_at,
+  notes,
   currentExerciseId:current_session_exercise_id,
   exercises:session_exercises(
     id,
@@ -50,6 +54,7 @@ const SESSION_WITH_SETS_SELECT = `
       id,
       performedAt:performed_at,
       weight,
+      weightUnit:weight_unit,
       reps,
       notes
     )
@@ -61,6 +66,7 @@ type SessionWithSetsRow = {
   userId: string;
   createdAt: string | null;
   completedAt: string | null;
+  notes: string | null;
   currentExerciseId: string | null;
   exercises: {
     id: string;
@@ -78,6 +84,7 @@ function mapSessionWithSets(row: SessionWithSetsRow): SessionWithSets {
     userId: row.userId,
     createdAt: row.createdAt,
     completedAt: row.completedAt,
+    notes: row.notes,
     currentExerciseId: row.currentExerciseId,
     exercises: row.exercises.map((exercise) => {
       // supabase-js can't infer this embed is to-one from an untyped
@@ -123,10 +130,29 @@ export async function getSessionsWithSetsForUser(): Promise<SessionWithSets[]> {
   return ((data ?? []) as unknown as SessionWithSetsRow[]).map(mapSessionWithSets);
 }
 
+// Each exercise's latest date in one of the user's started sessions, other
+// than this one. RLS limits session_exercises to the user's own sessions.
+export async function getLastUsedDates(excludeSessionId: string): Promise<Record<string, string>> {
+  let supabase = await createClient();
+  let { data, error } = await supabase
+    .from("session_exercises")
+    .select("exerciseId:exercise_id, sessions!inner(createdAt:created_at)")
+    .neq("session_id", excludeSessionId)
+    .not("sessions.created_at", "is", null);
+
+  if (error) throw error;
+  let dates: Record<string, string> = {};
+  for (let row of data ?? []) {
+    let { createdAt } = row.sessions as unknown as { createdAt: string };
+    if (!(dates[row.exerciseId] >= createdAt)) dates[row.exerciseId] = createdAt;
+  }
+  return dates;
+}
+
 export type LastPerformance = {
   performedAt: string;
   settings: string | null;
-  sets: { weight: number | null; reps: number | null }[];
+  sets: { weight: number | null; weightUnit: WeightUnit; reps: number | null }[];
 };
 
 // For each exercise id, the sets logged the last time it showed up in a
@@ -141,7 +167,7 @@ export async function getLastPerformances(
   let supabase = await createClient();
   let { data, error } = await supabase
     .from("session_exercises")
-    .select("exerciseId:exercise_id, settings, session:sessions(createdAt:created_at), sets(weight, reps)")
+    .select("exerciseId:exercise_id, settings, session:sessions(createdAt:created_at), sets(weight, weightUnit:weight_unit, reps)")
     .in("exercise_id", exerciseIds)
     .neq("session_id", excludeSessionId)
     .order("performed_at", { referencedTable: "sets" });

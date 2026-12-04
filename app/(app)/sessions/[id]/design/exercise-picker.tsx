@@ -6,6 +6,8 @@ import { KeyHint } from "@/components/key-hint";
 import { enqueue } from "@/lib/changes/store";
 import type { Exercise } from "@/lib/exercises/data";
 import { findSimilarExercise } from "@/lib/exercises/similar";
+import { formatMonthDay } from "@/lib/sessions/format";
+import { useIsClient } from "@/lib/use-is-client";
 import styles from "./exercise-picker.module.scss";
 
 export function ExercisePicker({
@@ -16,9 +18,11 @@ export function ExercisePicker({
   searchRef,
   describedBy,
   autoFocus,
+  lastUsed,
 }: {
   label: string;
   exercises: Exercise[];
+  lastUsed?: Record<string, string>;
   onPick: (exerciseId: string, exerciseName: string) => void;
   onEscape?: () => void;
   searchRef?: RefObject<HTMLInputElement | null>;
@@ -32,6 +36,7 @@ export function ExercisePicker({
   let ownRef = useRef<HTMLInputElement>(null);
   let inputRef = searchRef ?? ownRef;
   let listboxId = useId();
+  let isClient = useIsClient();
 
   let trimmedQuery = query.trim();
   let similar = trimmedQuery.length >= 3 ? findSimilarExercise(trimmedQuery, exercises) : undefined;
@@ -153,6 +158,12 @@ export function ExercisePicker({
             onMouseMove={() => index !== activeIndex && setActiveIndex(index)}
           >
             {option.label}
+            {isClient && option.exercise && lastUsed?.[option.exercise.id] ? (
+              <span className={styles.lastUsed}>
+                <span className={styles.srOnly}>, last used </span>
+                {formatMonthDay(lastUsed[option.exercise.id])}
+              </span>
+            ) : null}
             {option === enterTarget ? <KeyHint className={styles.enterIcon} /> : null}
           </li>
         ))}

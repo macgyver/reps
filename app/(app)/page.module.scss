@@ -102,21 +102,31 @@
   color: var(--muted);
 }
 
+.sessionTimes {
+  margin-bottom: $space-3;
+  color: var(--muted);
+  font-size: $font-size-xs;
+}
+
+.sessionNotes {
+  margin-bottom: $space-3;
+  white-space: pre-line;
+}
+
 .exerciseDetailList {
   display: flex;
   flex-direction: column;
   gap: $space-2;
-  list-style: none;
+  padding-left: $space-6;
+  list-style: decimal;
 }
 
 .exerciseDetailName {
   font-weight: 600;
 }
 
-.setDetailList {
-  margin-top: $space-1;
-  padding-left: $space-4;
-  color: var(--muted);
+.set {
+  white-space: nowrap;
 }
 
 .empty {

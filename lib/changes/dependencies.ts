@@ -11,6 +11,7 @@ export function getRefs(payload: ChangePayload): Refs {
     case "createSession":
       return { creates: [payload.sessionId], requires: [], writes: [] };
     case "updateSessionDate":
+    case "updateSessionNotes":
       return { creates: [], requires: [payload.sessionId], writes: [payload.sessionId] };
     case "createExercise":
       return { creates: [payload.exerciseId], requires: ids(payload.parentExerciseId), writes: [] };
@@ -51,12 +52,13 @@ export function getRefs(payload: ChangePayload): Refs {
     case "setCurrentExercise":
       return { creates: [], requires: [payload.sessionId], writes: [`current:${payload.sessionId}`] };
     case "completeSession":
-    case "reopenSession":
       return {
         creates: [],
         requires: [payload.sessionId],
         writes: [payload.sessionId, `current:${payload.sessionId}`],
       };
+    case "updateWeightUnit":
+      return { creates: [], requires: [], writes: ["weightUnit"] };
     // Kinds removed since a change was stored on this device.
     default:
       return { creates: [], requires: [], writes: [] };

@@ -98,3 +98,30 @@
   color: var(--muted);
   text-align: center;
 }
+
+.unitGroup {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.hint {
+  margin-top: $space-1;
+  color: var(--muted);
+  font-size: $font-size-sm;
+}
+
+.unitOptions {
+  display: flex;
+  gap: $space-2;
+  margin-top: $space-3;
+}
+
+.unitOption {
+  @include tap-target;
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding-right: $space-2;
+  cursor: pointer;
+}

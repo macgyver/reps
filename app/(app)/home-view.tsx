@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import buttonStyles from "@/components/submit-button.module.scss";
 import { ChangeStatusMarker } from "@/components/change-status";
 import { SubmitButton } from "@/components/submit-button";
@@ -10,7 +10,7 @@ import { applyToSessions } from "@/lib/changes/apply";
 import { useChanges } from "@/lib/changes/hooks";
 import { enqueue } from "@/lib/changes/store";
 import type { SessionWithSets } from "@/lib/sessions/data";
-import { formatSessionDate, formatSet } from "@/lib/sessions/format";
+import { formatSet, formatTime, formatWeekdayMonthDay } from "@/lib/sessions/format";
 import { useIsClient } from "@/lib/use-is-client";
 import styles from "./page.module.scss";
 
@@ -58,7 +58,7 @@ export function HomeView({ sessions: serverSessions }: { sessions: SessionWithSe
                 className={styles.sessionLink}
                 title={summarize(session)}
               >
-                <span className={styles.sessionLabel}>{session.createdAt ? (isClient ? formatSessionDate(session.createdAt) : null) : summarize(session)}</span>
+                <span className={styles.sessionLabel}>{session.createdAt ? (isClient ? formatWeekdayMonthDay(session.createdAt) : null) : summarize(session)}</span>
                 <span className={styles.status}>
                   {session.completedAt ? "Completed" : session.createdAt ? "In progress" : "Not started"}
                 </span>
@@ -95,31 +95,38 @@ export function HomeView({ sessions: serverSessions }: { sessions: SessionWithSe
               </details>
             </div>
             <div id={`session-details-${session.id}`} className={styles.details}>
+              {isClient && session.createdAt ? (
+                <p className={styles.sessionTimes}>
+                  <time dateTime={session.createdAt}>{formatTime(session.createdAt)}</time>
+                  {session.completedAt ? (
+                    <>
+                      {" – "}
+                      <time dateTime={session.completedAt}>{formatTime(session.completedAt, session.createdAt)}</time>
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
+              {session.notes ? <p className={styles.sessionNotes}>{session.notes}</p> : null}
               {session.exercises.length === 0 ? (
                 <p className={styles.detailsMuted}>No exercises yet.</p>
               ) : (
-                <ul className={styles.exerciseDetailList}>
+                <ol className={styles.exerciseDetailList}>
                   {session.exercises.map((exercise) => (
                     <li key={exercise.id}>
-                      <span className={styles.exerciseDetailName}>{exercise.exerciseName}</span>
-                      {exercise.settings ? (
-                        <p className={styles.detailsMuted}>Settings: {exercise.settings}</p>
-                      ) : null}
-                      {exercise.sets.length === 0 ? (
-                        <p className={styles.detailsMuted}>No sets logged.</p>
-                      ) : (
-                        <ul className={styles.setDetailList}>
-                          {exercise.sets.map((set, index) => (
-                            <li key={set.id}>
-                              Set {index + 1}: {formatSet(set.weight, set.reps)}
-                              {set.notes ? ` — ${set.notes}` : ""}
-                            </li>
+                      <span className={styles.exerciseDetailName}>{exercise.exerciseName}:</span>{" "}
+                      {exercise.settings ? <span className={styles.detailsMuted}>{exercise.settings} · </span> : null}
+                      {exercise.sets.length === 0
+                        ? "No sets logged"
+                        : exercise.sets.map((set, index) => (
+                            <Fragment key={set.id}>
+                              {index > 0 ? ", " : null}
+                              <span className={styles.set}>{formatSet(set)}</span>
+                              {set.notes ? ` (${set.notes})` : null}
+                            </Fragment>
                           ))}
-                        </ul>
-                      )}
                     </li>
                   ))}
-                </ul>
+                </ol>
               )}
             </div>
           </li>

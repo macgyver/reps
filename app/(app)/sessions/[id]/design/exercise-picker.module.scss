@@ -42,6 +42,11 @@
   cursor: pointer;
 }
 
+.lastUsed {
+  color: var(--muted);
+  font-size: $font-size-sm;
+}
+
 .enterIcon {
   margin-left: auto;
   color: var(--muted);

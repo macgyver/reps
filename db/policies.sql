@@ -42,6 +42,9 @@ create policy "session_exercises_all_own" on "session_exercises" as permissive f
   using (exists (select 1 from sessions s where s.id = session_id and s.user_id = auth.uid()))
   with check (exists (select 1 from sessions s where s.id = session_id and s.user_id = auth.uid()));
 
+drop policy if exists "user_settings_all_own" on "user_settings";
+create policy "user_settings_all_own" on "user_settings" as permissive for all to "authenticated" using (user_id = auth.uid()) with check (user_id = auth.uid());
+
 drop policy if exists "sets_all_own" on "sets";
 create policy "sets_all_own" on "sets" as permissive for all to "authenticated"
   using (exists (

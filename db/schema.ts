@@ -1,4 +1,5 @@
-import { AnyPgColumn, integer, numeric, pgSchema, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { AnyPgColumn, integer, numeric, pgEnum, pgSchema, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { WEIGHT_UNITS } from "../lib/weight-units";
 
 // Stub for Supabase's built-in auth.users table, purely for FK typing.
 // drizzle.config.ts scopes push/introspect to the public schema, so this
@@ -12,6 +13,8 @@ export const authUsers = authSchema.table("users", {
 // db/policies.sql — `drizzle-kit push` creates named policies correctly but
 // silently drops their USING/WITH CHECK expressions on apply, so they're
 // applied by hand instead (see db/apply-policies.cjs, run via `npm run db:push`).
+
+export const weightUnit = pgEnum("weight_unit", WEIGHT_UNITS);
 
 export const exercises = pgTable("exercises", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -40,10 +43,13 @@ export const sessions = pgTable("sessions", {
   // stamped and editable. (Named before it meant that.)
   createdAt: timestamp("created_at", { withTimezone: true }),
   completedAt: timestamp("completed_at", { withTimezone: true }),
+  // Free text (warm-up, goals…) shown before the first exercise.
+  notes: text("notes"),
   // The exercise being shown while running the session, so it resumes in
-  // place; cleared on completion. Deliberately not a foreign key: a second
-  // relationship between these tables would make PostgREST embeds ambiguous,
-  // and a stale id just falls back to the first exercise.
+  // place; null shows the notes step, and it's cleared on completion.
+  // Deliberately not a foreign key: a second relationship between these
+  // tables would make PostgREST embeds ambiguous, and a stale id just falls
+  // back to the first exercise.
   currentSessionExerciseId: uuid("current_session_exercise_id"),
 }).enableRLS();
 
@@ -68,6 +74,15 @@ export const sets = pgTable("sets", {
     .references(() => sessionExercises.id, { onDelete: "cascade" }),
   performedAt: timestamp("performed_at", { withTimezone: true }).defaultNow(),
   weight: numeric("weight", { mode: "number" }),
+  weightUnit: weightUnit("weight_unit").notNull().default("lbs"),
   reps: integer("reps"),
   notes: text("notes"),
+}).enableRLS();
+
+// One row per user, created on first save; no row means the defaults.
+export const userSettings = pgTable("user_settings", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  weightUnit: weightUnit("weight_unit").notNull().default("lbs"),
 }).enableRLS();

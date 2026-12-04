@@ -39,6 +39,8 @@ export async function runChange(
       );
     case "updateSessionDate":
       return updateSession(payload.sessionId, { created_at: payload.createdAt });
+    case "updateSessionNotes":
+      return updateSession(payload.sessionId, { notes: payload.notes });
     case "createExercise":
       return check(
         await upsert("exercises", {
@@ -96,6 +98,7 @@ export async function runChange(
           id: payload.setId,
           session_exercise_id: payload.sessionExerciseId,
           weight: payload.weight,
+          weight_unit: payload.weightUnit,
           reps: payload.reps,
           notes: payload.notes,
           performed_at: payload.performedAt,
@@ -105,7 +108,7 @@ export async function runChange(
       return check(
         await supabase
           .from("sets")
-          .update({ weight: payload.weight, reps: payload.reps, notes: payload.notes })
+          .update({ weight: payload.weight, weight_unit: payload.weightUnit, reps: payload.reps, notes: payload.notes })
           .eq("id", payload.setId)
           .abortSignal(signal),
       );
@@ -116,7 +119,12 @@ export async function runChange(
         completed_at: payload.completedAt,
         current_session_exercise_id: null,
       });
-    case "reopenSession":
-      return updateSession(payload.sessionId, { completed_at: null });
+    case "updateWeightUnit":
+      return check(
+        await supabase
+          .from("user_settings")
+          .upsert({ user_id: userId, weight_unit: payload.weightUnit }, { onConflict: "user_id" })
+          .abortSignal(signal),
+      );
   }
 }

@@ -1,3 +1,5 @@
+import type { WeightUnit } from "@/lib/weight-units";
+
 export type ChangeStatus = "queued" | "sending" | "saved" | "failed" | "blocked";
 
 export type ExerciseFields = {
@@ -14,6 +16,7 @@ export type SetFields = {
   sessionId: string;
   sessionExerciseId: string;
   weight: number | null;
+  weightUnit: WeightUnit;
   reps: number | null;
   notes: string | null;
 };
@@ -21,6 +24,7 @@ export type SetFields = {
 export type ChangePayload =
   | { kind: "createSession"; sessionId: string; createdAt: string | null }
   | { kind: "updateSessionDate"; sessionId: string; createdAt: string }
+  | { kind: "updateSessionNotes"; sessionId: string; notes: string | null }
   | ({ kind: "createExercise" } & ExerciseFields)
   | ({ kind: "updateExercise" } & ExerciseFields)
   | { kind: "deleteExercise"; exerciseId: string }
@@ -43,9 +47,8 @@ export type ChangePayload =
   | { kind: "removeSessionExercise"; sessionExerciseId: string; sessionId: string }
   | ({ kind: "logSet"; performedAt: string } & SetFields)
   | ({ kind: "updateSet" } & SetFields)
-  | { kind: "setCurrentExercise"; sessionId: string; sessionExerciseId: string }
-  | { kind: "completeSession"; sessionId: string; completedAt: string }
-  | { kind: "reopenSession"; sessionId: string };
+  | { kind: "setCurrentExercise"; sessionId: string; sessionExerciseId: string | null }
+  | { kind: "completeSession"; sessionId: string; completedAt: string }  | { kind: "updateWeightUnit"; weightUnit: WeightUnit };
 
 export type Change = {
   id: string;
