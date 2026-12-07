@@ -99,6 +99,21 @@
   text-align: center;
 }
 
+.handleForm {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.input {
+  @include tap-target;
+  padding: $space-3 $space-4;
+  font-size: $font-size-lg;
+  border: 1px solid var(--border);
+  border-radius: $radius;
+  background: var(--surface);
+}
+
 .unitGroup {
   border: none;
   padding: 0;

@@ -123,6 +123,11 @@ export function applyToWeightUnit(weightUnit: WeightUnit, changes: Change[]): We
   return weightUnit;
 }
 
+export function applyToHandle(handle: string | null, changes: Change[]): string | null {
+  for (let { payload: p } of pending(changes)) if (p.kind === "updateHandle") handle = p.handle;
+  return handle;
+}
+
 export function applyToExercises(exercises: Exercise[], changes: Change[]): Exercise[] {
   let list = exercises;
   for (let { payload: p } of pending(changes)) {

@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { HANDLE_RULES } from "@/lib/handle";
 import type { ChangePayload, ExerciseFields } from "./types";
 
 export const CHANGE_TIMEOUT_MS = 15_000;
+export const HANDLE_TAKEN = "That handle is already taken";
 
 function check({ error }: { error: { message: string } | null }) {
   if (error) throw new Error(error.message);
@@ -131,5 +133,14 @@ export async function runChange(
           .upsert({ user_id: userId, weight_unit: payload.weightUnit }, { onConflict: "user_id" })
           .abortSignal(signal),
       );
+    case "updateHandle": {
+      let { error } = await supabase
+        .from("user_settings")
+        .upsert({ user_id: userId, handle: payload.handle }, { onConflict: "user_id" })
+        .abortSignal(signal);
+      if (error?.code === "23505") throw new Error(HANDLE_TAKEN);
+      if (error?.code === "23514") throw new Error(HANDLE_RULES);
+      return check({ error });
+    }
   }
 }

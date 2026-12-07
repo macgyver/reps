@@ -1,10 +1,11 @@
--- RLS policy conditions, applied by hand instead of via `drizzle-kit push`.
--- `drizzle-kit push` (as of drizzle-orm 0.45.2 / drizzle-kit 0.31.10) creates
--- the named policy shell correctly but silently drops the USING/WITH CHECK
--- expressions on apply — `drizzle-kit generate` emits the right SQL, `push`
--- just doesn't apply it. db/schema.ts only does `.enableRLS()` per table;
--- this file is the actual source of truth for policy conditions. Safe to
--- run repeatedly (drops + recreates each policy).
+-- Source of truth for RLS policy conditions, check constraints and
+-- functions, applied after `drizzle-kit push` by `npm run db:push`.
+-- `drizzle-kit push` (drizzle-orm 0.45.2 / drizzle-kit 0.31.10) drops the
+-- USING/WITH CHECK expressions when it creates a policy, and never updates a
+-- check constraint it already knows by name. Every policy and check here must
+-- also be declared (by name) in db/schema.ts, or push drops it, leaving the
+-- live app without it until this file runs. Safe to run repeatedly: it runs
+-- as one implicit transaction, so the drop + recreate pairs leave no gap.
 
 drop policy if exists "exercises_select_all" on "exercises";
 create policy "exercises_select_all" on "exercises" as permissive for select to "authenticated" using (true);
@@ -76,6 +77,25 @@ begin
   delete from exercises where id = source;
 end;
 $$;
+
+-- Backstop for lib/handle.ts, which can't run here (the browser writes this
+-- table directly). Lives here rather than in db/schema.ts because
+-- `drizzle-kit push` never updates a check constraint whose name it already
+-- knows. Rejects: empty or un-normalized text; over 47 code points;
+-- characters that break a URL path; invisible/bidi characters, except the
+-- joiner, presentation selector and tags that emoji are built from, which
+-- may not attach to a letter or digit (bar keycaps like 1️⃣); and 5+ stacked
+-- combining marks.
+alter table user_settings drop constraint if exists user_settings_handle_format;
+alter table user_settings add constraint user_settings_handle_format check (
+  handle <> ''
+  and handle is nfc normalized
+  and char_length(handle) <= 47
+  and handle !~ '[[:space:][:cntrl:]/.?#%\x5C]'
+  and handle !~ '[\xAD\x34F\x61C\x115F\x1160\x17B4\x17B5\x180B-\x180F\x200B\x200C\x200E\x200F\x202A-\x202E\x2060-\x206F\x3164\xFE00-\xFE0E\xFEFF\xFFA0\xFFF0-\xFFF8\x1BCA0-\x1BCA3\x1D173-\x1D17A\xE0000-\xE001F\xE0080-\xE0FFF]'
+  and handle !~ '[[:alnum:]_-]\x200D|\x200D[[:alnum:]_-]|^\x200D|\x200D$|[[:alnum:]_-]\xFE0F(?!\x20E3)|[[:alnum:]_-][\xE0020-\xE007F]'
+  and handle !~ '[\x300-\x36F\x1AB0-\x1AFF\x1DC0-\x1DFF\x20D0-\x20FF\xFE20-\xFE2F]{5}'
+);
 
 drop policy if exists "sessions_all_own" on "sessions";
 create policy "sessions_all_own" on "sessions" as permissive for all to "authenticated" using (user_id = auth.uid()) with check (user_id = auth.uid());

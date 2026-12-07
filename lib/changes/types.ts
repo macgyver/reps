@@ -50,7 +50,8 @@ export type ChangePayload =
   | ({ kind: "logSet"; performedAt: string } & SetFields)
   | ({ kind: "updateSet" } & SetFields)
   | { kind: "setCurrentExercise"; sessionId: string; sessionExerciseId: string | null }
-  | { kind: "completeSession"; sessionId: string; completedAt: string }  | { kind: "updateWeightUnit"; weightUnit: WeightUnit };
+  | { kind: "completeSession"; sessionId: string; completedAt: string }  | { kind: "updateWeightUnit"; weightUnit: WeightUnit }
+  | { kind: "updateHandle"; handle: string | null };
 
 export type Change = {
   id: string;

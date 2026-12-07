@@ -1,4 +1,6 @@
-import { AnyPgColumn, integer, numeric, pgEnum, pgSchema, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql, type SQL } from "drizzle-orm";
+import { AnyPgColumn, check, integer, numeric, pgEnum, pgPolicy, pgSchema, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { authenticatedRole } from "drizzle-orm/supabase";
 import { WEIGHT_UNITS } from "../lib/weight-units";
 
 // Stub for Supabase's built-in auth.users table, purely for FK typing.
@@ -9,10 +11,16 @@ export const authUsers = authSchema.table("users", {
   id: uuid("id").primaryKey(),
 });
 
-// RLS is enabled per table below, but the actual policy conditions live in
-// db/policies.sql — `drizzle-kit push` creates named policies correctly but
-// silently drops their USING/WITH CHECK expressions on apply, so they're
-// applied by hand instead (see db/apply-policies.cjs, run via `npm run db:push`).
+// Policies and check constraints are declared here only so `drizzle-kit push`
+// knows they exist; anything it doesn't know about, it drops, leaving the live
+// app without RLS policies until db/policies.sql re-adds them. The real
+// definitions live in db/policies.sql: push drops policy expressions when it
+// creates policies, and never updates a check it already knows by name.
+function ownRows(name: string, condition: SQL) {
+  return pgPolicy(name, { for: "all", to: authenticatedRole, using: condition, withCheck: condition });
+}
+let isOwner = sql`user_id = auth.uid()`;
+let isCreator = sql`created_by = auth.uid()`;
 
 export const weightUnit = pgEnum("weight_unit", WEIGHT_UNITS);
 
@@ -34,7 +42,12 @@ export const exercises = pgTable("exercises", {
     .notNull()
     .references(() => authUsers.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}).enableRLS();
+}, () => [
+  pgPolicy("exercises_select_all", { for: "select", to: authenticatedRole, using: sql`true` }),
+  pgPolicy("exercises_insert_own", { for: "insert", to: authenticatedRole, withCheck: isCreator }),
+  pgPolicy("exercises_update_own", { for: "update", to: authenticatedRole, using: isCreator, withCheck: isCreator }),
+  pgPolicy("exercises_delete_own", { for: "delete", to: authenticatedRole, using: isCreator }),
+]).enableRLS();
 
 export const sessions = pgTable("sessions", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -53,7 +66,7 @@ export const sessions = pgTable("sessions", {
   // tables would make PostgREST embeds ambiguous, and a stale id just falls
   // back to the first exercise.
   currentSessionExerciseId: uuid("current_session_exercise_id"),
-}).enableRLS();
+}, () => [ownRows("sessions_all_own", isOwner)]).enableRLS();
 
 export const sessionExercises = pgTable("session_exercises", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -67,7 +80,12 @@ export const sessionExercises = pgTable("session_exercises", {
   // Free-text equipment setup (seat height, pin, grip…) for the whole
   // exercise in this session, rather than per set.
   settings: text("settings"),
-}).enableRLS();
+}, () => [
+  ownRows(
+    "session_exercises_all_own",
+    sql`exists (select 1 from sessions s where s.id = session_id and s.user_id = auth.uid())`,
+  ),
+]).enableRLS();
 
 export const sets = pgTable("sets", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -79,7 +97,12 @@ export const sets = pgTable("sets", {
   weightUnit: weightUnit("weight_unit").notNull().default("lbs"),
   reps: integer("reps"),
   notes: text("notes"),
-}).enableRLS();
+}, () => [
+  ownRows(
+    "sets_all_own",
+    sql`exists (select 1 from session_exercises se join sessions s on s.id = se.session_id where se.id = session_exercise_id and s.user_id = auth.uid())`,
+  ),
+]).enableRLS();
 
 // One row per user, created on first save; no row means the defaults.
 export const userSettings = pgTable("user_settings", {
@@ -87,7 +110,12 @@ export const userSettings = pgTable("user_settings", {
     .primaryKey()
     .references(() => authUsers.id, { onDelete: "cascade" }),
   weightUnit: weightUnit("weight_unit").notNull().default("lbs"),
-}).enableRLS();
+  // Format rules: lib/handle.ts, with a DB backstop in db/policies.sql.
+  handle: text("handle").unique(),
+}, () => [
+  ownRows("user_settings_all_own", isOwner),
+  check("user_settings_handle_format", sql`true`),
+]).enableRLS();
 
 // Users who can merge any exercises. Read-only to the app; add rows by hand
 // over DIRECT_URL so nobody can grant themselves admin.
@@ -95,4 +123,4 @@ export const admins = pgTable("admins", {
   userId: uuid("user_id")
     .primaryKey()
     .references(() => authUsers.id, { onDelete: "cascade" }),
-}).enableRLS();
+}, () => [pgPolicy("admins_select_own", { for: "select", to: authenticatedRole, using: isOwner })]).enableRLS();

@@ -65,6 +65,8 @@ export function getRefs(payload: ChangePayload): Refs {
       };
     case "updateWeightUnit":
       return { creates: [], requires: [], writes: ["weightUnit"] };
+    case "updateHandle":
+      return { creates: [], requires: [], writes: ["handle"] };
     // Kinds removed since a change was stored on this device.
     default:
       return { creates: [], requires: [], writes: [] };

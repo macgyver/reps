@@ -14,6 +14,9 @@ Phone-first workout logger, used mid-set on a weak gym signal, so speed and big 
 
 - **Database commands must run outside the sandbox.** The sandbox blocks DNS for the Supabase host. `drizzle-kit` then exits 1 with no error message.
 - **Always run the full `npm run db:push`, never a bare `drizzle-kit push`.** Drizzle strips RLS policy expressions, and the script reapplies `db/grants.sql` and `db/policies.sql`.
+- **A new RLS policy or check constraint goes in both places.** Write its real SQL in `db/policies.sql`, and declare it by name in `db/schema.ts` (`pgPolicy`, or `check(name, sql\`true\`)`). Without the declaration, every push drops it and the live app fails ("violates row-level security policy") until `db/policies.sql` re-adds it. Drizzle never updates a check it already knows by name, so its real expression lives only in the SQL file.
+- **Preview a push without running it** with `npx drizzle-kit push --strict --verbose < /dev/null`: it prints the SQL, then fails at the approval prompt. A healthy schema shows only the two harmless `muscle_groups` default statements.
+- In `db/policies.sql`, write Unicode escapes as `\x200D` (Postgres hex), since `\u…` escapes can be turned into raw characters when written.
 - **`DIRECT_URL` is the live database** (the prototype has no migrations; edit `db/schema.ts` directly). Check before anything destructive.
 - **The `$space-*` scale skips 5** (1/2/3/4/6/8). An undefined SCSS variable only fails at build time.
 - **Shared formatters change several screens at once.** `formatSet` and `formatSets` in `lib/sessions/format.ts` feed the home list, the run view, the design view's "Last time" line and the completed summary. Mention it when a change spreads.
