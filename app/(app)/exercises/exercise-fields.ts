@@ -9,6 +9,7 @@ export function exerciseFields(formData: FormData) {
     description: optionalText(formData, "description"),
     videoUrl: optionalText(formData, "videoUrl"),
     muscleGroups: formData.getAll("muscleGroup").filter((v) => typeof v === "string"),
+    secondaryMuscleGroups: formData.getAll("secondaryMuscleGroup").filter((v) => typeof v === "string"),
     parentExerciseId: optionalText(formData, "parentExerciseId"),
   };
 }

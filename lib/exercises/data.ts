@@ -6,6 +6,7 @@ export type Exercise = {
   description: string | null;
   videoUrl: string | null;
   muscleGroups: string[];
+  secondaryMuscleGroups: string[];
   createdBy: string;
   parentExerciseId: string | null;
   parentExerciseName: string | null;
@@ -17,6 +18,7 @@ type ExerciseRow = {
   description: string | null;
   videoUrl: string | null;
   muscleGroups: string[];
+  secondaryMuscleGroups: string[];
   createdBy: string;
   parentExerciseId: string | null;
   parent: { name: string } | null;
@@ -28,6 +30,7 @@ const EXERCISE_SELECT = `
   description,
   videoUrl:video_url,
   muscleGroups:muscle_groups,
+  secondaryMuscleGroups:secondary_muscle_groups,
   createdBy:created_by,
   parentExerciseId:parent_exercise_id,
   parent:exercises!parent_exercise_id(name)
@@ -40,6 +43,7 @@ function mapExercise(row: ExerciseRow): Exercise {
     description: row.description,
     videoUrl: row.videoUrl,
     muscleGroups: row.muscleGroups,
+    secondaryMuscleGroups: row.secondaryMuscleGroups,
     createdBy: row.createdBy,
     parentExerciseId: row.parentExerciseId,
     parentExerciseName: row.parent?.name ?? null,

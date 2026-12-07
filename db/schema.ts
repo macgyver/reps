@@ -24,7 +24,9 @@ export const exercises = pgTable("exercises", {
   // Fixed, known set of muscle group keys (see MUSCLE_GROUPS in
   // components/muscle-group-picker.tsx) — a plain array column rather than a
   // lookup table since the set of possible values isn't user-editable data.
+  // muscle_groups holds the primary groups.
   muscleGroups: text("muscle_groups").array().notNull().default([]),
+  secondaryMuscleGroups: text("secondary_muscle_groups").array().notNull().default([]),
   // The more general exercise this one is a variant of (e.g. "deficit
   // curtsy squat" -> "curtsy squat"), if any.
   parentExerciseId: uuid("parent_exercise_id").references((): AnyPgColumn => exercises.id, { onDelete: "set null" }),
@@ -85,4 +87,12 @@ export const userSettings = pgTable("user_settings", {
     .primaryKey()
     .references(() => authUsers.id, { onDelete: "cascade" }),
   weightUnit: weightUnit("weight_unit").notNull().default("lbs"),
+}).enableRLS();
+
+// Users who can merge any exercises. Read-only to the app; add rows by hand
+// over DIRECT_URL so nobody can grant themselves admin.
+export const admins = pgTable("admins", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
 }).enableRLS();

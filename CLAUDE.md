@@ -38,6 +38,7 @@ Reads come from server components through `lib/*/data.ts`. Client `*-view.tsx` c
 - `completed_at` is never cleared. Editing a completed session uses `?edit`, and "Done editing" just navigates back to the summary.
 - `current_exercise_id` is the resume pointer: null shows the session-notes step. It's deliberately not a foreign key.
 - Exercises are a shared library: everyone can read them, only the creator can edit. Variants point to their parent via `parentExerciseId`.
+- Admins are rows in the `admins` table, inserted by hand over `DIRECT_URL`; the app can only read it. They can merge any duplicate exercise into another via the `merge_exercises()` security-definer function in `db/policies.sql`.
 
 ## UI conventions
 

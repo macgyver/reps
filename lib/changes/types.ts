@@ -8,6 +8,7 @@ export type ExerciseFields = {
   description: string | null;
   videoUrl: string | null;
   muscleGroups: string[];
+  secondaryMuscleGroups: string[];
   parentExerciseId: string | null;
 };
 
@@ -28,6 +29,7 @@ export type ChangePayload =
   | ({ kind: "createExercise" } & ExerciseFields)
   | ({ kind: "updateExercise" } & ExerciseFields)
   | { kind: "deleteExercise"; exerciseId: string }
+  | { kind: "mergeExercises"; sourceId: string; targetId: string; targetName: string }
   | {
       kind: "addSessionExercise";
       sessionExerciseId: string;

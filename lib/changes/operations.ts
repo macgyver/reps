@@ -13,6 +13,7 @@ function exerciseColumns(p: ExerciseFields) {
     description: p.description,
     video_url: p.videoUrl,
     muscle_groups: p.muscleGroups,
+    secondary_muscle_groups: p.secondaryMuscleGroups ?? [],
     parent_exercise_id: p.parentExerciseId,
   };
 }
@@ -59,6 +60,10 @@ export async function runChange(
       );
     case "deleteExercise":
       return check(await supabase.rpc("delete_exercise", { target: payload.exerciseId }).abortSignal(signal));
+    case "mergeExercises":
+      return check(
+        await supabase.rpc("merge_exercises", { source: payload.sourceId, target: payload.targetId }).abortSignal(signal),
+      );
     case "addSessionExercise":
       return check(
         await upsert("session_exercises", {

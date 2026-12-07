@@ -51,7 +51,12 @@ export function EditExerciseForm({
       />
 
       <label className={styles.label}>Muscle groups</label>
-      <MuscleGroupPicker name="muscleGroup" defaultValue={exercise.muscleGroups} />
+      <MuscleGroupPicker
+        name="muscleGroup"
+        secondaryName="secondaryMuscleGroup"
+        defaultValue={exercise.muscleGroups}
+        defaultSecondary={exercise.secondaryMuscleGroups}
+      />
 
       <label htmlFor="parentExerciseId" className={styles.label}>
         Parent exercise

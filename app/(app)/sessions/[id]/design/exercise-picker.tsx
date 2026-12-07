@@ -66,6 +66,7 @@ export function ExercisePicker({
         description: null,
         videoUrl: null,
         muscleGroups: [],
+        secondaryMuscleGroups: [],
         parentExerciseId: null,
       },
       `Created exercise ${trimmedQuery}`,

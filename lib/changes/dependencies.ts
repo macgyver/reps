@@ -23,6 +23,12 @@ export function getRefs(payload: ChangePayload): Refs {
       };
     case "deleteExercise":
       return { creates: [], requires: [payload.exerciseId], writes: [payload.exerciseId] };
+    case "mergeExercises":
+      return {
+        creates: [],
+        requires: [payload.sourceId, payload.targetId],
+        writes: [payload.sourceId, payload.targetId],
+      };
     case "addSessionExercise":
       return {
         creates: [payload.sessionExerciseId],

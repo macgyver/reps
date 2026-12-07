@@ -10,10 +10,10 @@ import styles from "./exercise-list.module.scss";
 
 function ExerciseRow({
   exercise,
-  currentUserId,
+  isEditable,
 }: {
   exercise: Exercise;
-  currentUserId: string | undefined;
+  isEditable: (exercise: Exercise) => boolean;
 }) {
   return (
     <>
@@ -21,7 +21,7 @@ function ExerciseRow({
         <span>
           <span className={styles.name}>{exercise.name}</span> <ChangeStatusMarker entityId={exercise.id} />
         </span>
-        {exercise.createdBy === currentUserId ? (
+        {isEditable(exercise) ? (
           <Link href={`/exercises/${exercise.id}/edit`} className={styles.editLink}>
             Edit
           </Link>
@@ -43,17 +43,17 @@ function ExerciseRow({
 function ExerciseNode({
   exercise,
   childrenByParent,
-  currentUserId,
+  isEditable,
 }: {
   exercise: Exercise;
   childrenByParent: Map<string, Exercise[]>;
-  currentUserId: string | undefined;
+  isEditable: (exercise: Exercise) => boolean;
 }) {
   let children = childrenByParent.get(exercise.id) ?? [];
 
   return (
     <li className={styles.item}>
-      <ExerciseRow exercise={exercise} currentUserId={currentUserId} />
+      <ExerciseRow exercise={exercise} isEditable={isEditable} />
       {children.length > 0 ? (
         <details className={styles.variants}>
           <summary className={styles.variantsToggle}>
@@ -65,7 +65,7 @@ function ExerciseNode({
                 key={child.id}
                 exercise={child}
                 childrenByParent={childrenByParent}
-                currentUserId={currentUserId}
+                isEditable={isEditable}
               />
             ))}
           </ul>
@@ -78,11 +78,14 @@ function ExerciseNode({
 export function ExerciseList({
   exercises: serverExercises,
   currentUserId,
+  isAdmin,
 }: {
   exercises: Exercise[];
   currentUserId: string | undefined;
+  isAdmin: boolean;
 }) {
   let exercises = applyToExercises(serverExercises, useChanges());
+  let isEditable = (exercise: Exercise) => isAdmin || exercise.createdBy === currentUserId;
   let [query, setQuery] = useState("");
   let searching = query.trim().length > 0;
   let filtered = exercises.filter((exercise) =>
@@ -115,7 +118,7 @@ export function ExerciseList({
         <ul className={styles.list}>
           {filtered.map((exercise) => (
             <li key={exercise.id} className={styles.item}>
-              <ExerciseRow exercise={exercise} currentUserId={currentUserId} />
+              <ExerciseRow exercise={exercise} isEditable={isEditable} />
               {exercise.parentExerciseName ? (
                 <p className={styles.parent}>Variant of: {exercise.parentExerciseName}</p>
               ) : null}
@@ -130,7 +133,7 @@ export function ExerciseList({
               key={exercise.id}
               exercise={exercise}
               childrenByParent={childrenByParent}
-              currentUserId={currentUserId}
+              isEditable={isEditable}
             />
           ))}
           {roots.length === 0 ? <li className={styles.empty}>No exercises found.</li> : null}

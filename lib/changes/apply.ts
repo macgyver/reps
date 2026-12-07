@@ -19,6 +19,12 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
       exercises = exercises.filter((e) => e.exerciseId !== p.exerciseId);
       continue;
     }
+    if (p.kind === "mergeExercises") {
+      exercises = exercises.map((e) =>
+        e.exerciseId === p.sourceId ? { ...e, exerciseId: p.targetId, exerciseName: p.targetName } : e,
+      );
+      continue;
+    }
     if (!("sessionId" in p) || p.sessionId !== session.id) continue;
 
     if (p.kind === "updateSessionDate") {
@@ -130,6 +136,7 @@ export function applyToExercises(exercises: Exercise[], changes: Change[]): Exer
           description: p.description,
           videoUrl: p.videoUrl,
           muscleGroups: p.muscleGroups,
+          secondaryMuscleGroups: p.secondaryMuscleGroups ?? [],
           createdBy: getUserId() ?? "",
           parentExerciseId: p.parentExerciseId,
           parentExerciseName: null,
@@ -144,6 +151,7 @@ export function applyToExercises(exercises: Exercise[], changes: Change[]): Exer
               description: p.description,
               videoUrl: p.videoUrl,
               muscleGroups: p.muscleGroups,
+              secondaryMuscleGroups: p.secondaryMuscleGroups ?? [],
               parentExerciseId: p.parentExerciseId,
             }
           : e,
@@ -152,6 +160,28 @@ export function applyToExercises(exercises: Exercise[], changes: Change[]): Exer
       list = list
         .filter((e) => e.id !== p.exerciseId)
         .map((e) => (e.parentExerciseId === p.exerciseId ? { ...e, parentExerciseId: null } : e));
+    } else if (p.kind === "mergeExercises") {
+      let source = list.find((e) => e.id === p.sourceId);
+      if (!source) continue;
+      list = list
+        .filter((e) => e !== source)
+        .map((e) =>
+          e.id === p.targetId
+            ? {
+                ...e,
+                description: e.description ?? source.description,
+                videoUrl: e.videoUrl ?? source.videoUrl,
+                muscleGroups: e.muscleGroups.length ? e.muscleGroups : source.muscleGroups,
+                secondaryMuscleGroups: e.secondaryMuscleGroups.length ? e.secondaryMuscleGroups : source.secondaryMuscleGroups,
+                parentExerciseId:
+                  e.parentExerciseId === p.sourceId
+                    ? null
+                    : (e.parentExerciseId ?? (source.parentExerciseId === p.targetId ? null : source.parentExerciseId)),
+              }
+            : e.parentExerciseId === p.sourceId
+              ? { ...e, parentExerciseId: p.targetId }
+              : e,
+        );
     }
   }
   if (list === exercises) return list;

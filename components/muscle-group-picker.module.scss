@@ -48,13 +48,17 @@
   outline-offset: 2px;
 }
 
-.regionSelected {
+.regionPrimary,
+.regionPrimary.regionHovered {
   fill: var(--accent);
-  stroke: var(--accent);
+  stroke: color-mix(in srgb, var(--accent) 55%, black);
+  stroke-width: 2.5;
 }
 
-.regionSelected.regionHovered {
-  fill: var(--accent);
+.regionSecondary,
+.regionSecondary.regionHovered {
+  fill: color-mix(in srgb, var(--accent) 35%, var(--surface));
+  stroke: var(--accent);
 }
 
 .hint {
@@ -62,4 +66,9 @@
   font-size: $font-size-sm;
   color: var(--muted);
   text-align: center;
+}
+
+.hintPrimary {
+  color: var(--foreground);
+  font-weight: 600;
 }

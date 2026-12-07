@@ -21,6 +21,7 @@ const USAGE_KINDS: ChangePayload["kind"][] = [
   "changeSessionExercise",
   "removeSessionExercise",
   "logSet",
+  "mergeExercises",
 ];
 
 export function RecentSessions({ usage, renderId }: { usage: ExerciseUsage; renderId: string }) {

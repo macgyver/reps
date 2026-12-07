@@ -34,6 +34,11 @@
   background: var(--surface);
 }
 
+.mergeButton {
+  width: 100%;
+  margin-top: $space-2;
+}
+
 .deleteButton {
   @include tap-target;
   width: 100%;

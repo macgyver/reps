@@ -34,6 +34,49 @@ begin
 end;
 $$;
 
+drop policy if exists "admins_select_own" on "admins";
+create policy "admins_select_own" on "admins" as permissive for select to "authenticated" using (user_id = auth.uid());
+
+-- Folds a duplicate exercise into the one being kept: every session's uses
+-- (sets ride along) and every variant move to the target, the target fills
+-- any blank fields from the source, then the source is deleted. Security
+-- definer because those uses can belong to other people; only admins may
+-- call it. Merging an already-deleted source is a no-op, so a replay succeeds.
+create or replace function merge_exercises(source uuid, target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  src exercises;
+begin
+  if not exists (select 1 from admins where user_id = auth.uid()) then
+    raise exception 'Only admins can merge exercises';
+  end if;
+  if source = target then
+    raise exception 'Can''t merge an exercise into itself';
+  end if;
+  select * into src from exercises where id = source;
+  if not found then
+    return;
+  end if;
+  if not exists (select 1 from exercises where id = target) then
+    raise exception 'The exercise to merge into no longer exists';
+  end if;
+
+  update session_exercises set exercise_id = target where exercise_id = source;
+  update exercises set parent_exercise_id = target where parent_exercise_id = source and id <> target;
+  update exercises set
+    description = coalesce(description, src.description),
+    video_url = coalesce(video_url, src.video_url),
+    muscle_groups = case when muscle_groups = '{}' then src.muscle_groups else muscle_groups end,
+    secondary_muscle_groups = case when secondary_muscle_groups = '{}' then src.secondary_muscle_groups else secondary_muscle_groups end,
+    parent_exercise_id = case
+      when parent_exercise_id = source then null
+      else coalesce(parent_exercise_id, nullif(src.parent_exercise_id, target))
+    end
+  where id = target;
+  delete from exercises where id = source;
+end;
+$$;
+
 drop policy if exists "sessions_all_own" on "sessions";
 create policy "sessions_all_own" on "sessions" as permissive for all to "authenticated" using (user_id = auth.uid()) with check (user_id = auth.uid());
 

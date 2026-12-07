@@ -79,7 +79,7 @@ export function NewExerciseForm({ exercises: serverExercises }: { exercises: Exe
       />
 
       <label className={styles.label}>Muscle groups</label>
-      <MuscleGroupPicker name="muscleGroup" />
+      <MuscleGroupPicker name="muscleGroup" secondaryName="secondaryMuscleGroup" />
 
       <label htmlFor="parentExerciseId" className={styles.label}>
         Parent exercise
