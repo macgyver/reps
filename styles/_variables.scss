@@ -17,6 +17,9 @@ $font-size-2xl: 2.488rem;
 
 $radius: 0.5rem;
 
+// Max width of every page's main column.
+$page-width: 40rem;
+
 // Minimum interactive target — bigger than the usual 44px baseline since this
 // gets tapped mid-workout without looking closely.
 $tap-target: 3.5rem;

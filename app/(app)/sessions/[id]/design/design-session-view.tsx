@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { ChangeStatusMarker } from "@/components/change-status";
 import { ConfirmPanel } from "@/components/confirm-panel";
@@ -45,6 +46,9 @@ export function DesignSessionView({
   let refocus = useRef<string | null>(null);
   let warningId = useId();
   let [pending, setPending] = useState<{ id: string; action: "change" | "remove" } | null>(null);
+  let [confirmingDelete, setConfirmingDelete] = useState(false);
+  let totalSets = session.exercises.reduce((n, e) => n + e.sets.length, 0);
+  let router = useRouter();
 
   // Ref callback that restores focus to a row button once it remounts after
   // the row leaves its change/remove mode.
@@ -59,6 +63,16 @@ export function DesignSessionView({
   function closePending(focusKey: string) {
     refocus.current = focusKey;
     setPending(null);
+  }
+
+  function cancelDelete() {
+    refocus.current = "deleteSession";
+    setConfirmingDelete(false);
+  }
+
+  function deleteSession() {
+    enqueue({ kind: "deleteSession", sessionId: session.id }, "Deleted session");
+    router.push("/");
   }
 
   function add(exerciseId: string, exerciseName: string) {
@@ -190,6 +204,18 @@ export function DesignSessionView({
           {session.completedAt ? "Back to session" : "Start session"}
         </Link>
       ) : null}
+
+      <div className={styles.deleteSection}>
+        {confirmingDelete ? (
+          <ConfirmPanel confirmLabel="Delete session" onConfirm={deleteSession} onCancel={cancelDelete}>
+            Delete this session{totalSets ? ` and its ${setCount(totalSets)}` : ""}? This can&apos;t be undone.
+          </ConfirmPanel>
+        ) : (
+          <button type="button" ref={focusOnMount("deleteSession")} className={styles.deleteButton} onClick={() => setConfirmingDelete(true)}>
+            Delete session
+          </button>
+        )}
+      </div>
     </main>
   );
 }

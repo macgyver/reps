@@ -40,6 +40,9 @@ export async function runChange(
           created_at: payload.createdAt,
         }),
       );
+    // Exercises and sets go with it via cascade.
+    case "deleteSession":
+      return check(await supabase.from("sessions").delete().eq("id", payload.sessionId).abortSignal(signal));
     case "updateSessionDate":
       return updateSession(payload.sessionId, { created_at: payload.createdAt });
     case "updateSessionNotes":
@@ -119,6 +122,8 @@ export async function runChange(
           .eq("id", payload.setId)
           .abortSignal(signal),
       );
+    case "deleteSet":
+      return check(await supabase.from("sets").delete().eq("id", payload.setId).abortSignal(signal));
     case "setCurrentExercise":
       return updateSession(payload.sessionId, { current_session_exercise_id: payload.sessionExerciseId });
     case "completeSession":

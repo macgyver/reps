@@ -3,7 +3,7 @@
 .main {
   flex: 1;
   padding: $space-4;
-  max-width: 40rem;
+  max-width: $page-width;
   width: 100%;
   margin: 0 auto;
   padding-bottom: 6rem;
@@ -75,6 +75,21 @@
 .empty {
   color: var(--muted);
   font-size: $font-size-sm;
+}
+
+.deleteSection {
+  margin-top: $space-8;
+}
+
+.deleteButton {
+  @include tap-target;
+  width: 100%;
+  border: 2px solid var(--danger);
+  border-radius: $radius;
+  background: none;
+  color: var(--danger);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .startButton {

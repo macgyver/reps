@@ -12,6 +12,7 @@ export function getRefs(payload: ChangePayload): Refs {
       return { creates: [payload.sessionId], requires: [], writes: [] };
     case "updateSessionDate":
     case "updateSessionNotes":
+    case "deleteSession":
       return { creates: [], requires: [payload.sessionId], writes: [payload.sessionId] };
     case "createExercise":
       return { creates: [payload.exerciseId], requires: ids(payload.parentExerciseId), writes: [] };
@@ -52,6 +53,7 @@ export function getRefs(payload: ChangePayload): Refs {
     case "logSet":
       return { creates: [payload.setId], requires: [payload.sessionExerciseId], writes: [] };
     case "updateSet":
+    case "deleteSet":
       return { creates: [], requires: [payload.setId], writes: [payload.setId] };
     // Navigation only orders against other writes to the current-exercise
     // pointer, so a failed one doesn't hold back unrelated session edits.

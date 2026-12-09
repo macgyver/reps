@@ -1,0 +1,47 @@
+@use "../../../../styles/variables" as *;
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $space-3;
+}
+
+.editLink {
+  @include tap-target-sm;
+  display: flex;
+  align-items: center;
+  padding: 0 $space-2;
+  margin-right: -$space-2;
+  color: var(--accent);
+  font-size: $font-size-sm;
+  flex-shrink: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.description {
+  margin-top: $space-3;
+  white-space: pre-line;
+}
+
+.muscles {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: $space-1 $space-3;
+  margin-top: $space-4;
+
+  dt {
+    color: var(--muted);
+  }
+}
+
+.video {
+  @include tap-target-sm;
+  display: inline-flex;
+  align-items: center;
+  margin-top: $space-3;
+  color: var(--accent);
+}

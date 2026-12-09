@@ -3,7 +3,7 @@
 .main {
   flex: 1;
   padding: $space-4;
-  max-width: 40rem;
+  max-width: $page-width;
   width: 100%;
   margin: 0 auto;
 }
@@ -69,6 +69,24 @@
   border: 1px solid var(--border);
   border-radius: $radius;
   background: var(--surface);
+}
+
+.exerciseHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $space-3;
+}
+
+.editLink {
+  @include tap-target-sm;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 0 $space-2;
+  margin-right: -$space-2;
+  color: var(--accent);
+  font-size: $font-size-sm;
 }
 
 .setList {

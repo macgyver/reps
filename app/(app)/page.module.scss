@@ -3,13 +3,21 @@
 .main {
   flex: 1;
   padding: $space-4;
-  max-width: 40rem;
+  max-width: $page-width;
   width: 100%;
   margin: 0 auto;
 }
 
 .newSessionButton {
   width: 100%;
+}
+
+.export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+  margin-top: $space-6;
 }
 
 .sessionList {

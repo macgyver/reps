@@ -3,7 +3,7 @@
 .container {
   flex: 1;
   padding: $space-4;
-  max-width: 32rem;
+  max-width: $page-width;
   width: 100%;
   margin: 0 auto;
   display: flex;
@@ -34,15 +34,26 @@
   font-size: $font-size-sm;
 }
 
+.topLinks {
+  display: flex;
+  margin-right: -$space-2;
+}
+
 .editLink {
   @include tap-target-sm;
   display: flex;
   align-items: center;
   padding: 0 $space-2;
-  margin: 0 (-$space-2);
   color: var(--accent);
   font-size: $font-size-sm;
   flex-shrink: 0;
+}
+
+.exerciseHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: $space-1;
 }
 
 .exerciseName {
@@ -90,15 +101,24 @@
   font-style: italic;
 }
 
-.editSetButton {
-  @include tap-target-sm;
+.setActions {
+  display: flex;
   margin-left: auto;
+}
+
+.editSetButton,
+.deleteSetButton {
+  @include tap-target-sm;
   padding: 0 $space-2;
   background: none;
   border: none;
   color: var(--accent);
   font-size: $font-size-sm;
   cursor: pointer;
+}
+
+.deleteSetButton {
+  color: var(--danger);
 }
 
 .form {

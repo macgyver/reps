@@ -26,6 +26,7 @@ export type ChangePayload =
   | { kind: "createSession"; sessionId: string; createdAt: string | null }
   | { kind: "updateSessionDate"; sessionId: string; createdAt: string }
   | { kind: "updateSessionNotes"; sessionId: string; notes: string | null }
+  | { kind: "deleteSession"; sessionId: string }
   | ({ kind: "createExercise" } & ExerciseFields)
   | ({ kind: "updateExercise" } & ExerciseFields)
   | { kind: "deleteExercise"; exerciseId: string }
@@ -49,6 +50,7 @@ export type ChangePayload =
   | { kind: "removeSessionExercise"; sessionExerciseId: string; sessionId: string }
   | ({ kind: "logSet"; performedAt: string } & SetFields)
   | ({ kind: "updateSet" } & SetFields)
+  | { kind: "deleteSet"; setId: string; sessionId: string; sessionExerciseId: string }
   | { kind: "setCurrentExercise"; sessionId: string; sessionExerciseId: string | null }
   | { kind: "completeSession"; sessionId: string; completedAt: string }  | { kind: "updateWeightUnit"; weightUnit: WeightUnit }
   | { kind: "updateHandle"; handle: string | null };

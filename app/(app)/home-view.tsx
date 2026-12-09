@@ -10,6 +10,7 @@ import { applyToSessions } from "@/lib/changes/apply";
 import { useChanges } from "@/lib/changes/hooks";
 import { enqueue } from "@/lib/changes/store";
 import type { SessionWithSets } from "@/lib/sessions/data";
+import { downloadSessions } from "@/lib/sessions/export";
 import { formatSet, formatTime, formatWeekdayMonthDay } from "@/lib/sessions/format";
 import { useIsClient } from "@/lib/use-is-client";
 import styles from "./page.module.scss";
@@ -133,6 +134,24 @@ export function HomeView({ sessions: serverSessions }: { sessions: SessionWithSe
         ))}
         {sessions.length === 0 ? <li className={styles.empty}>No sessions yet.</li> : null}
       </ul>
+
+      {sessions.length > 0 ? (
+        <div role="group" aria-labelledby="export-label" className={styles.export}>
+          <span id="export-label" className={styles.detailsMuted}>
+            Export all sessions:
+          </span>
+          {(["csv", "json"] as const).map((format) => (
+            <button
+              key={format}
+              type="button"
+              className={buttonStyles.secondary}
+              onClick={() => downloadSessions(sessions, format)}
+            >
+              {format.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </main>
   );
 }

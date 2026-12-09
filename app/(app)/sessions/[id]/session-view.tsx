@@ -75,6 +75,7 @@ export function SessionView({
         sessionId={session.id}
         createdAt={session.createdAt}
         notes={session.notes}
+        completed={!!session.completedAt}
         firstExerciseName={session.exercises[0].exerciseName}
         onStart={() => navigate(session.exercises[0], "heading")}
         focusHeading={focusTarget === "heading"}

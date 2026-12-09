@@ -9,6 +9,7 @@ export function SessionNotes({
   sessionId,
   createdAt,
   notes,
+  completed,
   firstExerciseName,
   onStart,
   focusHeading,
@@ -16,6 +17,7 @@ export function SessionNotes({
   sessionId: string;
   createdAt: string;
   notes: string | null;
+  completed: boolean;
   firstExerciseName: string;
   onStart: () => void;
   focusHeading: boolean;
@@ -50,7 +52,7 @@ export function SessionNotes({
 
   return (
     <div className={styles.container}>
-      <StepHeader sessionId={sessionId} createdAt={createdAt} label="Before you start" onPrev={null} onNext={start} />
+      <StepHeader sessionId={sessionId} createdAt={createdAt} completed={completed} label="Before you start" onPrev={null} onNext={start} />
       <h1 ref={headingRef} id={`${idPrefix}-heading`} tabIndex={-1} className={styles.exerciseName}>
         Session notes
       </h1>

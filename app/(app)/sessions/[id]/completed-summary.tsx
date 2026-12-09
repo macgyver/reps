@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PopoverButton } from "@/components/popover-button";
+import { enqueue } from "@/lib/changes/store";
 import { useIsClient } from "@/lib/use-is-client";
 import type { SessionWithSets } from "@/lib/sessions/data";
 import { formatSet } from "@/lib/sessions/format";
@@ -58,7 +59,15 @@ export function CompletedSummary({ session }: { session: SessionWithSets }) {
       <div className={styles.titleRow}>
         <h1>Session summary</h1>
         <div className={styles.shareButtons}>
-          <Link href={`/sessions/${session.id}?edit`} className={styles.copyButton}>
+          <Link
+            href={`/sessions/${session.id}?edit`}
+            className={styles.copyButton}
+            onClick={() => {
+              if (session.currentExerciseId) {
+                enqueue({ kind: "setCurrentExercise", sessionId: session.id, sessionExerciseId: null }, "Moved to session notes");
+              }
+            }}
+          >
             <svg className={styles.buttonIcon} viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
             </svg>
@@ -86,7 +95,22 @@ export function CompletedSummary({ session }: { session: SessionWithSets }) {
       <ol className={styles.exerciseList}>
         {session.exercises.map((exercise) => (
           <li key={exercise.id} className={styles.exercise}>
-            <h2>{exercise.exerciseName}</h2>
+            <div className={styles.exerciseHeader}>
+              <h2>{exercise.exerciseName}</h2>
+              <Link
+                href={`/sessions/${session.id}?edit`}
+                className={styles.editLink}
+                aria-label={`Edit ${exercise.exerciseName}`}
+                onClick={() =>
+                  enqueue(
+                    { kind: "setCurrentExercise", sessionId: session.id, sessionExerciseId: exercise.id },
+                    `Moved to ${exercise.exerciseName}`,
+                  )
+                }
+              >
+                Edit
+              </Link>
+            </div>
             {exercise.settings ? <p className={styles.settings}>Settings: {exercise.settings}</p> : null}
             {exercise.sets.length === 0 ? (
               <p className={styles.empty}>No sets logged.</p>

@@ -84,6 +84,10 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
               ),
             },
       );
+    } else if (p.kind === "deleteSet") {
+      exercises = exercises.map((e) =>
+        e.id !== p.sessionExerciseId || !e.sets ? e : { ...e, sets: e.sets.filter((s) => s.id !== p.setId) },
+      );
     } else if (p.kind === "setCurrentExercise") {
       result.currentExerciseId = p.sessionExerciseId;
     } else if (p.kind === "completeSession") {
@@ -112,7 +116,9 @@ export function applyToSessions(sessions: SessionWithSets[], changes: Change[]):
       exercises: [],
     });
   }
+  let deleted = new Set(pending(changes).flatMap(({ payload: p }) => (p.kind === "deleteSession" ? [p.sessionId] : [])));
   return [...created, ...sessions]
+    .filter((s) => !deleted.has(s.id))
     .map((s) => applyToSession(s, changes))
     // Newest first, with not-yet-started (undated) sessions above them all.
     .sort((a, b) => (b.createdAt ?? "￿").localeCompare(a.createdAt ?? "￿"));

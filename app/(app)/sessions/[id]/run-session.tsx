@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChangeStatusMarker } from "@/components/change-status";
+import { ConfirmPanel } from "@/components/confirm-panel";
 import { KeyHint } from "@/components/key-hint";
 import { enqueue } from "@/lib/changes/store";
 import { optionalText, parseNumber } from "@/lib/form";
@@ -18,12 +19,14 @@ export type FocusTarget = "heading" | "settings";
 export function StepHeader({
   sessionId,
   createdAt,
+  completed,
   label,
   onPrev,
   onNext,
 }: {
   sessionId: string;
   createdAt: string;
+  completed: boolean;
   label: string;
   onPrev: (() => void) | null;
   onNext: (() => void) | null;
@@ -32,9 +35,16 @@ export function StepHeader({
     <>
       <div className={styles.topRow}>
         <SessionDateEditor sessionId={sessionId} createdAt={createdAt} />
-        <Link href={`/sessions/${sessionId}/design`} className={styles.editLink}>
-          Edit session
-        </Link>
+        <span className={styles.topLinks}>
+          {completed ? (
+            <Link href={`/sessions/${sessionId}`} className={styles.editLink}>
+              View session
+            </Link>
+          ) : null}
+          <Link href={`/sessions/${sessionId}/design`} className={styles.editLink}>
+            Edit session
+          </Link>
+        </span>
       </div>
       <nav className={styles.stepNav} aria-label="Session steps">
         <button
@@ -110,6 +120,8 @@ export function RunSession({
   }, [formKey]);
   let isClient = useIsClient();
   let [editingSet, setEditingSet] = useState<LoggedSet | null>(null);
+  let [deletingSetId, setDeletingSetId] = useState<string | null>(null);
+  let deleteButtons = useRef(new Map<string, HTMLButtonElement>());
 
   function saveSet(formData: FormData) {
     let settings = optionalText(formData, "settings");
@@ -160,16 +172,60 @@ export function RunSession({
     setEditingSet(null);
   }
 
+  function deleteSet(set: LoggedSet) {
+    setDeletingSetId(null);
+    weightRef.current?.focus();
+    enqueue(
+      { kind: "deleteSet", setId: set.id, sessionId, sessionExerciseId: exercise.id },
+      `Deleted ${formatSet(set)} · ${exercise.exerciseName}`,
+    );
+  }
+
+  function cancelDeletingSet(set: LoggedSet) {
+    setDeletingSetId(null);
+    // After the panel unmounts and the row's buttons are back.
+    requestAnimationFrame(() => deleteButtons.current.get(set.id)?.focus());
+  }
+
   function renderSetRow(set: LoggedSet, index: number) {
+    let label = `set ${index + 1}, ${formatSet(set)}`;
+    if (deletingSetId === set.id) {
+      return (
+        <li key={set.id}>
+          <ConfirmPanel confirmLabel="Delete set" onConfirm={() => deleteSet(set)} onCancel={() => cancelDeletingSet(set)}>
+            Delete {label}?
+          </ConfirmPanel>
+        </li>
+      );
+    }
     return (
       <li key={set.id} className={styles.previousSetRow}>
         <span className={styles.previousSetIndex}>Set {index + 1}</span>
         <span>{formatSet(set)}</span>
         {set.notes ? <span className={styles.previousSetNotes}>{set.notes}</span> : null}
         <ChangeStatusMarker entityId={set.id} />
-        <button type="button" className={styles.editSetButton} onClick={() => startEditingSet(set)}>
-          Edit
-        </button>
+        <span className={styles.setActions}>
+          <button
+            type="button"
+            className={styles.editSetButton}
+            aria-label={`Edit ${label}`}
+            onClick={() => startEditingSet(set)}
+          >
+            Edit
+          </button>
+          <button
+            ref={(el) => {
+              if (el) deleteButtons.current.set(set.id, el);
+              else deleteButtons.current.delete(set.id);
+            }}
+            type="button"
+            className={styles.deleteSetButton}
+            aria-label={`Delete ${label}`}
+            onClick={() => setDeletingSetId(set.id)}
+          >
+            Delete
+          </button>
+        </span>
       </li>
     );
   }
@@ -187,11 +243,17 @@ export function RunSession({
       <StepHeader
         sessionId={sessionId}
         createdAt={createdAt}
+        completed={completed}
         label={`Exercise ${position} of ${total}`}
         onPrev={onPrev}
         onNext={onNext ? () => onNext("heading") : null}
       />
-      <h1 ref={headingRef} id={`${idPrefix}-heading`} tabIndex={-1} className={styles.exerciseName}>{exercise.exerciseName}</h1>
+      <div className={styles.exerciseHeader}>
+        <h1 ref={headingRef} id={`${idPrefix}-heading`} tabIndex={-1} className={styles.exerciseName}>{exercise.exerciseName}</h1>
+        <Link href={`/exercises/${exercise.exerciseId}`} className={styles.editLink}>
+          View exercise
+        </Link>
+      </div>
       {lastPerformance ? (
         <p className={styles.lastTime}>
           Last time{isClient ? ` (${formatMonthDay(lastPerformance.performedAt)})` : null}: {formatSets(lastPerformance.sets, null)}
@@ -302,9 +364,11 @@ export function RunSession({
             <li className={styles.previousSetRow}>
               <span className={styles.previousSetIndex}>Set {exercise.sets.length + 1}</span>
               <span className={styles.previousSetPlaceholder}>New set</span>
-              <button type="button" className={styles.editSetButton} onClick={cancelEditingSet}>
-                Add
-              </button>
+              <span className={styles.setActions}>
+                <button type="button" className={styles.editSetButton} onClick={cancelEditingSet}>
+                  Add
+                </button>
+              </span>
             </li>
           ) : null}
         </ul>
