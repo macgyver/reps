@@ -33,7 +33,7 @@ Never use server actions. Every edit is optimistic, through `lib/changes/` (rati
 4. Fold it into the data in `apply.ts`.
 5. Call `enqueue(payload, "Human label")`.
 
-Reads come from server components through `lib/*/data.ts`. Client `*-view.tsx` components render `applyToX(serverData, useChanges())`. State that must survive navigation goes in the URL (e.g. `/sessions/[id]?edit`).
+Reads come from server components through `lib/*/data.ts`. The exception is the homepage, which loads a light session list and fetches a row's full data in the browser on expand (and everything on export) through `lib/sessions/queries.ts`. Client `*-view.tsx` components render `applyToX(serverData, useChanges())`. State that must survive navigation goes in the URL (e.g. `/sessions/[id]?edit`).
 
 ## Non-obvious domain rules
 

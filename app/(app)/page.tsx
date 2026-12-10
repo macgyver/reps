@@ -1,6 +1,6 @@
-import { getSessionsWithSetsForUser } from "@/lib/sessions/data";
+import { getSessionListForUser } from "@/lib/sessions/data";
 import { HomeView } from "./home-view";
 
 export default async function Home() {
-  return <HomeView sessions={await getSessionsWithSetsForUser()} />;
+  return <HomeView sessions={await getSessionListForUser()} />;
 }

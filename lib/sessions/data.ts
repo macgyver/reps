@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { WeightUnit } from "@/lib/weight-units";
+import { selectSessionsWithSets } from "./queries";
 
 export type SessionExercise = {
   id: string;
@@ -37,97 +38,22 @@ export type SessionWithSets = Omit<Session, "exercises"> & {
   exercises: SessionExerciseWithSets[];
 };
 
-const SESSION_WITH_SETS_SELECT = `
-  id,
-  userId:user_id,
-  createdAt:created_at,
-  completedAt:completed_at,
-  notes,
-  currentExerciseId:current_session_exercise_id,
-  exercises:session_exercises(
-    id,
-    position,
-    exerciseId:exercise_id,
-    settings,
-    exercise:exercises(name),
-    sets(
-      id,
-      performedAt:performed_at,
-      weight,
-      weightUnit:weight_unit,
-      reps,
-      notes
-    )
-  )
-`;
-
-type SessionWithSetsRow = {
-  id: string;
-  userId: string;
-  createdAt: string | null;
-  completedAt: string | null;
-  notes: string | null;
-  currentExerciseId: string | null;
-  exercises: {
-    id: string;
-    position: number;
-    exerciseId: string;
-    settings: string | null;
-    exercise: unknown;
-    sets: LoggedSet[];
-  }[];
-};
-
-function mapSessionWithSets(row: SessionWithSetsRow): SessionWithSets {
-  return {
-    id: row.id,
-    userId: row.userId,
-    createdAt: row.createdAt,
-    completedAt: row.completedAt,
-    notes: row.notes,
-    currentExerciseId: row.currentExerciseId,
-    exercises: row.exercises.map((exercise) => {
-      // supabase-js can't infer this embed is to-one from an untyped
-      // query — at runtime PostgREST returns a single object here since
-      // session_exercises.exercise_id -> exercises.id is many-to-one.
-      let ex = exercise.exercise as unknown as { name: string };
-      return {
-        id: exercise.id,
-        position: exercise.position,
-        exerciseId: exercise.exerciseId,
-        exerciseName: ex.name,
-        settings: exercise.settings,
-        sets: exercise.sets,
-      };
-    }),
-  };
-}
-
 export async function getSessionWithSets(id: string): Promise<SessionWithSets | null> {
-  let supabase = await createClient();
-  let { data, error } = await supabase
-    .from("sessions")
-    .select(SESSION_WITH_SETS_SELECT)
-    .eq("id", id)
-    .order("position", { referencedTable: "session_exercises" })
-    .order("performed_at", { referencedTable: "session_exercises.sets" })
-    .maybeSingle();
-
-  if (error) throw error;
-  return data ? mapSessionWithSets(data as unknown as SessionWithSetsRow) : null;
+  let [session] = await selectSessionsWithSets(await createClient(), id);
+  return session ?? null;
 }
 
-export async function getSessionsWithSetsForUser(): Promise<SessionWithSets[]> {
+// Just enough for the homepage rows: no notes, exercises or sets, which load
+// when a row is expanded. `exercises` is empty, not "has none".
+export async function getSessionListForUser(): Promise<SessionWithSets[]> {
   let supabase = await createClient();
   let { data, error } = await supabase
     .from("sessions")
-    .select(SESSION_WITH_SETS_SELECT)
-    .order("created_at", { ascending: false, nullsFirst: true })
-    .order("position", { referencedTable: "session_exercises" })
-    .order("performed_at", { referencedTable: "session_exercises.sets" });
+    .select("id, userId:user_id, createdAt:created_at, completedAt:completed_at")
+    .order("created_at", { ascending: false, nullsFirst: true });
 
   if (error) throw error;
-  return ((data ?? []) as unknown as SessionWithSetsRow[]).map(mapSessionWithSets);
+  return (data ?? []).map((row) => ({ ...row, notes: null, currentExerciseId: null, exercises: [] }));
 }
 
 // Each exercise's latest date in one of the user's started sessions, other

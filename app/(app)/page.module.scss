@@ -110,6 +110,15 @@
   color: var(--muted);
 }
 
+.retryButton {
+  @include tap-target-sm;
+  padding: 0 $space-2;
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
 .sessionTimes {
   margin-bottom: $space-3;
   color: var(--muted);
