@@ -118,7 +118,7 @@ export function CompletedSummary({ session }: { session: SessionWithSets }) {
               <ul className={styles.setList}>
                 {exercise.sets.map((set, setIndex) => (
                   <li key={set.id} className={styles.set}>
-                    <span className={styles.setIndex}>#{setIndex + 1}</span>
+                    <span className={styles.setIndex}>{setIndex + 1}.</span>
                     <span>{formatSet(set)}</span>
                     {set.notes ? <span className={styles.notes}>{set.notes}</span> : null}
                   </li>

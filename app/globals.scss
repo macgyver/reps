@@ -1,6 +1,9 @@
 :root {
-  --background: #ffffff;
-  --surface: #f2f2f2;
+  --background: #e6e6e6;
+  // Translucent, so cards lighten whatever is behind them to almost white.
+  --surface: rgb(255 255 255 / 0.85);
+  // For things floating over content, where see-through would hurt legibility.
+  --surface-solid: #fafafa;
   --foreground: #171717;
   --muted: #5c5c5c;
   --border: #d9d9d9;
@@ -11,8 +14,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --surface: #1a1a1a;
+    --background: #050505;
+    --surface: rgb(255 255 255 / 0.13);
+    --surface-solid: #242424;
     --foreground: #ededed;
     --muted: #a3a3a3;
     --border: #333333;

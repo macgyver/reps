@@ -19,7 +19,7 @@
   padding: $space-2 $space-3;
   border: 1px solid var(--border);
   border-radius: $radius;
-  background: var(--surface);
+  background: var(--surface-solid);
   color: var(--foreground);
   font-size: $font-size-sm;
   white-space: nowrap;
@@ -42,7 +42,7 @@
   &::after {
     right: calc(#{$space-4} + 1px);
     border-width: 6px;
-    border-bottom-color: var(--surface);
+    border-bottom-color: var(--surface-solid);
   }
 }
 

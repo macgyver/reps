@@ -90,9 +90,6 @@
 }
 
 .setList {
-  display: flex;
-  flex-direction: column;
-  gap: $space-1;
   margin-top: $space-2;
   list-style: none;
 }
@@ -101,10 +98,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: $space-2;
-  padding: $space-2 $space-3;
-  border-radius: $radius;
-  background: var(--background);
+  padding: $space-2 0;
   font-size: $font-size-sm;
+}
+
+.set + .set {
+  border-top: 1px solid var(--border);
 }
 
 .setIndex {
