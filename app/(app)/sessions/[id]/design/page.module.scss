@@ -77,6 +77,41 @@
   font-size: $font-size-sm;
 }
 
+.suggestions {
+  margin-top: $space-4;
+}
+
+.suggestControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.groupSelect {
+  @include tap-target;
+  flex: 1;
+  min-width: 10rem;
+  padding: 0 $space-3;
+  border: 1px solid var(--border);
+  border-radius: $radius;
+  background: var(--surface);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.rowButton[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
+}
+
 .deleteSection {
   margin-top: $space-8;
 }

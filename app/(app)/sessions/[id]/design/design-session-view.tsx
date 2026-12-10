@@ -14,6 +14,7 @@ import type { LastPerformance, SessionExerciseWithSets, SessionWithSets } from "
 import { formatMonthDay, formatSets } from "@/lib/sessions/format";
 import { useIsClient } from "@/lib/use-is-client";
 import { ExercisePicker } from "./exercise-picker";
+import { Suggestions } from "./suggestions";
 import styles from "./page.module.scss";
 
 const LAST_PERFORMANCE_KINDS: ChangePayload["kind"][] = ["addSessionExercise", "changeSessionExercise"];
@@ -75,11 +76,15 @@ export function DesignSessionView({
     router.push("/");
   }
 
-  function add(exerciseId: string, exerciseName: string) {
+  function addExercise(exerciseId: string, exerciseName: string) {
     enqueue(
       { kind: "addSessionExercise", sessionExerciseId: crypto.randomUUID(), sessionId: session.id, exerciseId, exerciseName, position: nextPosition },
       `Added ${exerciseName} to session`,
     );
+  }
+
+  function add(exerciseId: string, exerciseName: string) {
+    addExercise(exerciseId, exerciseName);
     searchRef.current?.focus();
   }
 
@@ -198,6 +203,13 @@ export function DesignSessionView({
       </ul>
 
       <ExercisePicker searchRef={searchRef} label="Search exercises to add" exercises={exercises} lastUsed={lastUsed} onPick={add} />
+
+      <Suggestions
+        sessionId={session.id}
+        exercises={exercises}
+        inSession={new Set(session.exercises.map((e) => e.exerciseId))}
+        onAdd={addExercise}
+      />
 
       {session.exercises.length > 0 ? (
         <Link href={`/sessions/${session.id}${session.completedAt ? "?edit" : ""}`} className={styles.startButton}>
