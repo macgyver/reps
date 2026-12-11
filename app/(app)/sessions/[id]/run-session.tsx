@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChangeStatusMarker } from "@/components/change-status";
-import { ConfirmPanel } from "@/components/confirm-panel";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { KeyHint } from "@/components/key-hint";
 import { enqueue } from "@/lib/changes/store";
 import { optionalText, parseNumber } from "@/lib/form";
@@ -42,7 +42,7 @@ export function StepHeader({
             </Link>
           ) : null}
           <Link href={`/sessions/${sessionId}/design`} className={styles.editLink}>
-            Edit session
+            Design session
           </Link>
         </span>
       </div>
@@ -120,8 +120,7 @@ export function RunSession({
   }, [formKey]);
   let isClient = useIsClient();
   let [editingSet, setEditingSet] = useState<LoggedSet | null>(null);
-  let [deletingSetId, setDeletingSetId] = useState<string | null>(null);
-  let deleteButtons = useRef(new Map<string, HTMLButtonElement>());
+  let [deleting, setDeleting] = useState<{ set: LoggedSet; label: string } | null>(null);
 
   function saveSet(formData: FormData) {
     let settings = optionalText(formData, "settings");
@@ -172,32 +171,19 @@ export function RunSession({
     setEditingSet(null);
   }
 
-  function deleteSet(set: LoggedSet) {
-    setDeletingSetId(null);
-    weightRef.current?.focus();
+  function deleteSet() {
+    if (!deleting) return;
+    setDeleting(null);
+    // Once the dialog has closed and the page is no longer inert.
+    requestAnimationFrame(() => weightRef.current?.focus());
     enqueue(
-      { kind: "deleteSet", setId: set.id, sessionId, sessionExerciseId: exercise.id },
-      `Deleted ${formatSet(set)} · ${exercise.exerciseName}`,
+      { kind: "deleteSet", setId: deleting.set.id, sessionId, sessionExerciseId: exercise.id },
+      `Deleted ${formatSet(deleting.set)} · ${exercise.exerciseName}`,
     );
-  }
-
-  function cancelDeletingSet(set: LoggedSet) {
-    setDeletingSetId(null);
-    // After the panel unmounts and the row's buttons are back.
-    requestAnimationFrame(() => deleteButtons.current.get(set.id)?.focus());
   }
 
   function renderSetRow(set: LoggedSet, index: number) {
     let label = `set ${index + 1}, ${formatSet(set)}`;
-    if (deletingSetId === set.id) {
-      return (
-        <li key={set.id}>
-          <ConfirmPanel confirmLabel="Delete set" onConfirm={() => deleteSet(set)} onCancel={() => cancelDeletingSet(set)}>
-            Delete {label}?
-          </ConfirmPanel>
-        </li>
-      );
-    }
     return (
       <li key={set.id} className={styles.previousSetRow}>
         <span className={styles.previousSetIndex}>Set {index + 1}</span>
@@ -214,14 +200,10 @@ export function RunSession({
             Edit
           </button>
           <button
-            ref={(el) => {
-              if (el) deleteButtons.current.set(set.id, el);
-              else deleteButtons.current.delete(set.id);
-            }}
             type="button"
             className={styles.deleteSetButton}
             aria-label={`Delete ${label}`}
-            onClick={() => setDeletingSetId(set.id)}
+            onClick={() => setDeleting({ set, label })}
           >
             Delete
           </button>
@@ -240,6 +222,9 @@ export function RunSession({
 
   return (
     <div className={styles.container}>
+      <ConfirmDialog open={!!deleting} confirmLabel="Delete set" onConfirm={deleteSet} onCancel={() => setDeleting(null)}>
+        Delete {deleting?.label}?
+      </ConfirmDialog>
       <StepHeader
         sessionId={sessionId}
         createdAt={createdAt}
@@ -269,7 +254,7 @@ export function RunSession({
         </ul>
       ) : null}
 
-      <form key={editingSet ? `edit-${editingSet.id}` : `new-${formKey}`} action={saveSet} onKeyDown={handleFormKeyDown} className={styles.form}>
+      <form key={editingSet ? `edit-${editingSet.id}` : `new-${formKey}`} action={saveSet} onKeyDown={handleFormKeyDown} className={`${styles.form} ${styles.setForm}`}>
         <div className={styles.field}>
           <label htmlFor={`${idPrefix}-input`}>Settings</label>
           <input

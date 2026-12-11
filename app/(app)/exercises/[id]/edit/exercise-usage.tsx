@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { ConfirmPanel } from "@/components/confirm-panel";
+import { useState } from "react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useRefreshAfterSaved } from "@/lib/changes/hooks";
 import { enqueue } from "@/lib/changes/store";
 import type { ChangePayload } from "@/lib/changes/types";
@@ -56,12 +56,6 @@ export function RecentSessions({ usage, renderId }: { usage: ExerciseUsage; rend
 export function DeleteExercise({ exerciseId, name, sessionCount }: { exerciseId: string; name: string; sessionCount: number }) {
   let router = useRouter();
   let [confirming, setConfirming] = useState(false);
-  let returnFocus = useRef(false);
-
-  function cancel() {
-    returnFocus.current = true;
-    setConfirming(false);
-  }
 
   function confirm() {
     enqueue({ kind: "deleteExercise", exerciseId }, `Deleted exercise ${name}`);
@@ -70,31 +64,18 @@ export function DeleteExercise({ exerciseId, name, sessionCount }: { exerciseId:
 
   return (
     <section className={styles.section}>
-      {confirming ? (
-        <ConfirmPanel confirmLabel="Delete exercise" onConfirm={confirm} onCancel={cancel}>
-          Delete {name}?{" "}
-          {sessionCount
-            ? sessionCount === 1
-              ? "It's in one of your sessions. Deleting it also removes it, and the sets logged for it, from that session. "
-              : `It's in ${sessionCount} of your sessions. Deleting it also removes it, and the sets logged for it, from those sessions. `
-            : null}
-          This can&apos;t be undone.
-        </ConfirmPanel>
-      ) : (
-        <button
-          type="button"
-          ref={(button) => {
-            if (button && returnFocus.current) {
-              returnFocus.current = false;
-              button.focus();
-            }
-          }}
-          className={styles.deleteButton}
-          onClick={() => setConfirming(true)}
-        >
-          Delete exercise
-        </button>
-      )}
+      <ConfirmDialog open={confirming} confirmLabel="Delete exercise" onConfirm={confirm} onCancel={() => setConfirming(false)}>
+        Delete {name}?{" "}
+        {sessionCount
+          ? sessionCount === 1
+            ? "It's in one of your sessions. Deleting it also removes it, and the sets logged for it, from that session. "
+            : `It's in ${sessionCount} of your sessions. Deleting it also removes it, and the sets logged for it, from those sessions. `
+          : null}
+        This can&apos;t be undone.
+      </ConfirmDialog>
+      <button type="button" className={styles.deleteButton} onClick={() => setConfirming(true)}>
+        Delete exercise
+      </button>
     </section>
   );
 }

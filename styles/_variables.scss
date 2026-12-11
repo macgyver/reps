@@ -17,6 +17,28 @@ $font-size-2xl: 2.488rem;
 
 $radius: 0.5rem;
 
+// Cards, and fields sitting on the page: translucent, so they lighten what's
+// behind them.
+@mixin surface {
+  border: 1px solid var(--border);
+  border-radius: $radius;
+  background: var(--surface);
+}
+
+@mixin card {
+  @include surface;
+  padding: $space-4;
+}
+
+// Single-line text inputs and selects.
+@mixin text-input {
+  @include tap-target;
+  @include surface;
+  padding: 0 $space-4;
+  font-size: $font-size-lg;
+  color: var(--foreground);
+}
+
 // Max width of every page's main column.
 $page-width: 40rem;
 

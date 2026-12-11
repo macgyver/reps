@@ -23,9 +23,7 @@
   justify-content: space-between;
   gap: $space-3;
   padding: $space-2 $space-3;
-  border: 1px solid var(--border);
-  border-radius: $radius;
-  background: var(--surface);
+  @include surface;
 }
 
 .exerciseInfo {
@@ -77,6 +75,11 @@
   font-size: $font-size-sm;
 }
 
+.addCard {
+  margin-top: $space-4;
+  @include card;
+}
+
 .suggestions {
   margin-top: $space-4;
 }
@@ -88,13 +91,9 @@
 }
 
 .groupSelect {
-  @include tap-target;
+  @include text-input;
   flex: 1;
   min-width: 10rem;
-  padding: 0 $space-3;
-  border: 1px solid var(--border);
-  border-radius: $radius;
-  background: var(--surface);
 }
 
 .srOnly {
@@ -112,17 +111,36 @@
   cursor: default;
 }
 
-.deleteSection {
-  margin-top: $space-8;
+.buttonIcon {
+  width: 1.2em;
+  height: 1.2em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2 $space-3;
 }
 
 .deleteButton {
-  @include tap-target;
-  width: 100%;
-  border: 2px solid var(--danger);
+  @include tap-target-sm;
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  padding: 0 $space-3;
+  border: 1px solid var(--danger);
   border-radius: $radius;
   background: none;
   color: var(--danger);
+  font-size: $font-size-sm;
   font-weight: 600;
   cursor: pointer;
 }

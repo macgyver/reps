@@ -1,45 +1,51 @@
 @use "../../../../../styles/variables" as *;
 
 .picker {
+  position: relative;
   margin-top: $space-3;
 }
 
 .search {
-  @include tap-target;
+  @include text-input;
   width: 100%;
-  padding: 0 $space-3;
-  font-size: $font-size-base;
-  border: 1px solid var(--border);
-  border-radius: $radius;
-  background: var(--background);
 }
 
 .duplicate {
   margin-top: $space-2;
 }
 
+// Popover under the input; opaque since it floats over the page.
 .results {
-  display: flex;
-  flex-direction: column;
-  gap: $space-1;
-  margin-top: $space-2;
-  max-height: 12rem;
+  position: absolute;
+  top: calc(100% + #{$space-1});
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 18rem;
   overflow-y: auto;
+  padding: $space-1 0;
+  border: 1px solid var(--border);
+  border-radius: $radius;
+  background: var(--surface-solid);
+  box-shadow: 0 $space-2 $space-6 rgb(0 0 0 / 0.15);
   list-style: none;
+
+  &[hidden] {
+    display: none;
+  }
 }
 
 .option {
   @include tap-target;
-  width: 100%;
-  padding: 0 $space-3;
-  text-align: left;
-  border: 1px solid var(--border);
-  border-radius: $radius;
-  background: var(--background);
   display: flex;
   align-items: center;
   gap: $space-2;
+  padding: 0 $space-4;
   cursor: pointer;
+}
+
+.option + .option {
+  border-top: 1px solid var(--border);
 }
 
 .lastUsed {
@@ -58,7 +64,7 @@
 }
 
 .empty {
-  padding: $space-2 0;
+  padding: $space-2 $space-4;
   color: var(--muted);
   font-size: $font-size-sm;
 }

@@ -29,9 +29,7 @@
 }
 
 .sessionItem {
-  border: 1px solid var(--border);
-  border-radius: $radius;
-  background: var(--surface);
+  @include surface;
 }
 
 .sessionRow {

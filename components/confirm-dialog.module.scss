@@ -1,0 +1,20 @@
+@use "../styles/variables" as *;
+
+.dialog {
+  // Centered by the UA styles; padding inside keeps backdrop taps on the edge.
+  width: min(24rem, calc(100% - #{$space-8}));
+  margin: auto;
+  padding: $space-4;
+  border: 1px solid var(--border);
+  border-radius: $radius;
+  background: var(--surface-solid);
+  color: var(--foreground);
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0.4);
+  }
+}
+
+.message {
+  font-size: $font-size-base;
+}

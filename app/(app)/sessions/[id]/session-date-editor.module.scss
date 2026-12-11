@@ -25,9 +25,7 @@
   @include tap-target-sm;
   padding: 0 $space-2;
   font-size: $font-size-sm;
-  border: 1px solid var(--border);
-  border-radius: $radius;
-  background: var(--surface);
+  @include surface;
   color: var(--foreground);
 }
 

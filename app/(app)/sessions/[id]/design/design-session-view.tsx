@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { ChangeStatusMarker } from "@/components/change-status";
-import { ConfirmPanel } from "@/components/confirm-panel";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { applyToExercises, applyToSession } from "@/lib/changes/apply";
 import { useChanges, useRefreshAfterSaved } from "@/lib/changes/hooks";
 import { enqueue } from "@/lib/changes/store";
@@ -46,13 +46,16 @@ export function DesignSessionView({
   let searchRef = useRef<HTMLInputElement>(null);
   let refocus = useRef<string | null>(null);
   let warningId = useId();
-  let [pending, setPending] = useState<{ id: string; action: "change" | "remove" } | null>(null);
+  let [pending, setPending] = useState<{ id: string; action: "change" } | null>(null);
+  let [removing, setRemoving] = useState<number | null>(null);
+  let removingExercise = removing === null ? null : session.exercises[removing];
+  let removingSets = removingExercise?.sets.length ?? 0;
   let [confirmingDelete, setConfirmingDelete] = useState(false);
   let totalSets = session.exercises.reduce((n, e) => n + e.sets.length, 0);
   let router = useRouter();
 
   // Ref callback that restores focus to a row button once it remounts after
-  // the row leaves its change/remove mode.
+  // the row leaves its change mode.
   function focusOnMount(key: string) {
     return (button: HTMLButtonElement | null) => {
       if (!button || refocus.current !== key) return;
@@ -64,11 +67,6 @@ export function DesignSessionView({
   function closePending(focusKey: string) {
     refocus.current = focusKey;
     setPending(null);
-  }
-
-  function cancelDelete() {
-    refocus.current = "deleteSession";
-    setConfirmingDelete(false);
   }
 
   function deleteSession() {
@@ -99,8 +97,9 @@ export function DesignSessionView({
   function remove(index: number) {
     let exercise = session.exercises[index];
     let neighbor = session.exercises[index + 1] ?? session.exercises[index - 1];
-    (neighbor ? removeButtons.current.get(neighbor.id) : searchRef.current)?.focus();
-    setPending(null);
+    // Deferred so a confirm dialog has closed and the page isn't inert.
+    requestAnimationFrame(() => (neighbor ? removeButtons.current.get(neighbor.id) : searchRef.current)?.focus());
+    setRemoving(null);
     enqueue(
       { kind: "removeSessionExercise", sessionExerciseId: exercise.id, sessionId: session.id },
       `Removed ${exercise.exerciseName} from session`,
@@ -137,18 +136,6 @@ export function DesignSessionView({
       );
     }
 
-    if (action === "remove") {
-      return (
-        <ConfirmPanel
-          confirmLabel="Remove and delete sets"
-          onConfirm={() => remove(index)}
-          onCancel={() => closePending(`remove:${exercise.id}`)}
-        >
-          {exercise.exerciseName} has {setCount(sets)}. Removing it deletes them.
-        </ConfirmPanel>
-      );
-    }
-
     let lastPerformance = lastPerformances[exercise.exerciseId];
     return (
       <>
@@ -175,11 +162,10 @@ export function DesignSessionView({
           ref={(button) => {
             if (button) removeButtons.current.set(exercise.id, button);
             else removeButtons.current.delete(exercise.id);
-            focusOnMount(`remove:${exercise.id}`)(button);
           }}
           className={styles.removeButton}
           aria-label={`Remove ${exercise.exerciseName}`}
-          onClick={() => (sets ? setPending({ id: exercise.id, action: "remove" }) : remove(index))}
+          onClick={() => setRemoving(index)}
         >
           Remove
         </button>
@@ -189,7 +175,15 @@ export function DesignSessionView({
 
   return (
     <main className={styles.main}>
-      <h1>Design session</h1>
+      <div className={styles.titleRow}>
+        <h1>Design session</h1>
+        <button type="button" className={styles.deleteButton} onClick={() => setConfirmingDelete(true)}>
+          <svg className={styles.buttonIcon} viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 5V3.5h4V5M3.5 7.5C6 5.5 18 5.5 20.5 7.5M5.5 9l1.3 11.1a1 1 0 0 0 1 .9h8.4a1 1 0 0 0 1-.9L18.5 9M9.5 11.5v7M12 11.5v7M14.5 11.5v7" />
+          </svg>
+          Delete session
+        </button>
+      </div>
 
       <ul className={styles.exerciseList}>
         {session.exercises.map((exercise, index) => (
@@ -202,14 +196,15 @@ export function DesignSessionView({
         ) : null}
       </ul>
 
-      <ExercisePicker searchRef={searchRef} label="Search exercises to add" exercises={exercises} lastUsed={lastUsed} onPick={add} />
-
-      <Suggestions
-        sessionId={session.id}
-        exercises={exercises}
-        inSession={new Set(session.exercises.map((e) => e.exerciseId))}
-        onAdd={addExercise}
-      />
+      <div className={styles.addCard}>
+        <ExercisePicker searchRef={searchRef} label="Search exercises to add" exercises={exercises} lastUsed={lastUsed} onPick={add} />
+        <Suggestions
+          sessionId={session.id}
+          exercises={exercises}
+          inSession={new Set(session.exercises.map((e) => e.exerciseId))}
+          onAdd={addExercise}
+        />
+      </div>
 
       {session.exercises.length > 0 ? (
         <Link href={`/sessions/${session.id}${session.completedAt ? "?edit" : ""}`} className={styles.startButton}>
@@ -217,17 +212,23 @@ export function DesignSessionView({
         </Link>
       ) : null}
 
-      <div className={styles.deleteSection}>
-        {confirmingDelete ? (
-          <ConfirmPanel confirmLabel="Delete session" onConfirm={deleteSession} onCancel={cancelDelete}>
-            Delete this session{totalSets ? ` and its ${setCount(totalSets)}` : ""}? This can&apos;t be undone.
-          </ConfirmPanel>
-        ) : (
-          <button type="button" ref={focusOnMount("deleteSession")} className={styles.deleteButton} onClick={() => setConfirmingDelete(true)}>
-            Delete session
-          </button>
-        )}
-      </div>
+      <ConfirmDialog
+        open={!!removingExercise}
+        confirmLabel={removingSets ? "Remove and delete sets" : "Remove"}
+        onConfirm={() => removing !== null && remove(removing)}
+        onCancel={() => setRemoving(null)}
+      >
+        Remove {removingExercise?.exerciseName} from this session?
+        {removingSets ? ` It has ${setCount(removingSets)}, which will be deleted.` : null}
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirmingDelete}
+        confirmLabel="Delete session"
+        onConfirm={deleteSession}
+        onCancel={() => setConfirmingDelete(false)}
+      >
+        Delete this session{totalSets ? ` and its ${setCount(totalSets)}` : ""}? This can&apos;t be undone.
+      </ConfirmDialog>
     </main>
   );
 }

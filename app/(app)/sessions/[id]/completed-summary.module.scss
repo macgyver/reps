@@ -31,9 +31,7 @@
   flex-shrink: 0;
   min-width: 7.5rem;
   padding: 0 $space-3;
-  border: 1px solid var(--border);
-  border-radius: $radius;
-  background: var(--surface);
+  @include surface;
   color: var(--accent);
   font-size: $font-size-sm;
   font-weight: 600;
@@ -65,10 +63,7 @@
 }
 
 .exercise {
-  padding: $space-4;
-  border: 1px solid var(--border);
-  border-radius: $radius;
-  background: var(--surface);
+  @include card;
 }
 
 .exerciseHeader {

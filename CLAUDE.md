@@ -45,7 +45,7 @@ Reads come from server components through `lib/*/data.ts`. The exception is the 
 
 ## UI conventions
 
-- Use the tokens in `styles/_variables.scss`: the font-size floor is `$font-size-xs` (1rem); use `tap-target` for workout actions and `tap-target-sm` for chrome. Colors come from `var(--muted|--border|--accent|--danger)`, which handle light and dark mode. Cards use the translucent `--surface`; anything floating over content (popovers, menus) uses the opaque `--surface-solid`.
+- Use the tokens in `styles/_variables.scss`: the font-size floor is `$font-size-xs` (1rem); use `tap-target` for workout actions and `tap-target-sm` for chrome. Colors come from `var(--muted|--border|--accent|--danger)`, which handle light and dark mode. Single-line inputs and selects use `@include text-input`. Cards use `@include card` (`surface` plus padding); fields and rows with their own padding use `@include surface` (border, radius, translucent `--surface`); anything floating over content (popovers, menus) uses the opaque `--surface-solid`.
 - Text formats: sets read `135 lb × 5` (the "reps" label appears only when there's no weight). Time ranges use a spaced en dash. Secondary info is muted text after ` · `. Short dates look like `Tue, 12/1`.
 - Accessibility is required, not optional:
   - semantic HTML with real labels
