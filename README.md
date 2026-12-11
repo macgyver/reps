@@ -10,6 +10,7 @@ Next.js, Supabase (Postgres, magic-link auth, RLS), SCSS modules, Vercel.
 2. Copy `.env.example` to `.env.local` and fill it in.
 3. `npm run db:push` syncs `db/schema.ts`, the grants and the RLS policies.
 4. `npm run dev`
+5. In Supabase → Authentication → URL Configuration, set the Site URL and allow `<site>/**` under Redirect URLs (e.g. `http://localhost:3000/**`). Magic links use the implicit flow, so they work in any browser with Supabase's default email template (see `app/login/actions.ts`).
 
 Working with Claude Code? See `CLAUDE.md`.
 

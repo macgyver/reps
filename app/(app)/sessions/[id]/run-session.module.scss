@@ -232,6 +232,11 @@
   font-size: $font-size-xs;
 }
 
+.plates {
+  color: var(--muted);
+  font-size: $font-size-sm;
+}
+
 .formButtons {
   display: flex;
   align-items: center;
@@ -289,6 +294,18 @@
 
 // Equal side columns keep the position label exactly centered while each
 // button stays only as wide as its content.
+// Only where there's likely a hardware keyboard.
+.stepKey {
+  display: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: $font-size-xs;
+
+  @media (hover: hover) and (pointer: fine) {
+    display: inline;
+  }
+}
+
 .stepNav {
   display: grid;
   grid-template-columns: 1fr auto 1fr;

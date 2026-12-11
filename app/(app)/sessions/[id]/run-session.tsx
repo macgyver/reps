@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { KeyHint } from "@/components/key-hint";
 import { enqueue } from "@/lib/changes/store";
 import { optionalText, parseNumber } from "@/lib/form";
+import { plateHint } from "@/lib/plates";
 import type { LastPerformance, LoggedSet, SessionExerciseWithSets } from "@/lib/sessions/data";
 import { formatMonthDay, formatSet, formatSets } from "@/lib/sessions/format";
 import { useIsClient } from "@/lib/use-is-client";
@@ -31,6 +32,23 @@ export function StepHeader({
   onPrev: (() => void) | null;
   onNext: (() => void) | null;
 }) {
+  let isClient = useIsClient();
+  let mod = isClient && /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌥" : "Alt+";
+
+  // Alt+J / Alt+K (vim's down/up) step through exercises, even mid-typing.
+  // Matched by physical key, since macOS Option turns J/K into ∆/˚.
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector("dialog[open]")) return;
+      let action = e.code === "KeyJ" ? onNext : e.code === "KeyK" ? onPrev : undefined;
+      if (action === undefined) return;
+      e.preventDefault();
+      action?.();
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  });
+
   return (
     <>
       <div className={styles.topRow}>
@@ -51,6 +69,7 @@ export function StepHeader({
           type="button"
           className={styles.stepButton}
           aria-label="Previous step"
+          aria-keyshortcuts="Alt+K"
           disabled={!onPrev}
           onClick={onPrev ?? undefined}
         >
@@ -58,15 +77,18 @@ export function StepHeader({
             <path d="M7.5 2.5 2.5 8l5 5.5" />
           </svg>
           Previous
+          <kbd className={styles.stepKey} aria-hidden="true">{mod}K</kbd>
         </button>
         <p className={styles.positionLabel}>{label}</p>
         <button
           type="button"
           className={`${styles.stepButton} ${styles.stepNext}`}
           aria-label="Next step"
+          aria-keyshortcuts="Alt+J"
           disabled={!onNext}
           onClick={onNext ?? undefined}
         >
+          <kbd className={styles.stepKey} aria-hidden="true">{mod}J</kbd>
           Next
           <svg className={styles.chevron} viewBox="0 0 10 16" aria-hidden="true">
             <path d="m2.5 2.5 5 5.5-5 5.5" />
@@ -121,6 +143,7 @@ export function RunSession({
   let isClient = useIsClient();
   let [editingSet, setEditingSet] = useState<LoggedSet | null>(null);
   let [deleting, setDeleting] = useState<{ set: LoggedSet; label: string } | null>(null);
+  let [typed, setTyped] = useState<{ form: string; weight: number | null; unit: WeightUnit } | null>(null);
 
   function saveSet(formData: FormData) {
     let settings = optionalText(formData, "settings");
@@ -219,6 +242,11 @@ export function RunSession({
   let setsAfterForm = editingIndex === -1 ? [] : exercise.sets.slice(editingIndex + 1);
   let previous = exercise.sets.at(-1) ?? lastPerformance?.sets.at(-1);
   let defaultUnit = editingSet?.weightUnit ?? previous?.weightUnit ?? preferredWeightUnit;
+  let defaultWeight = (editingSet ? editingSet.weight : previous?.weight) ?? null;
+  // The form remounts per set, so what was typed only counts for this one.
+  let formId = editingSet ? `edit-${editingSet.id}` : `new-${formKey}`;
+  let current = typed?.form === formId ? typed : { weight: defaultWeight, unit: defaultUnit };
+  let plates = plateHint(current.weight, current.unit);
 
   return (
     <div className={styles.container}>
@@ -254,7 +282,17 @@ export function RunSession({
         </ul>
       ) : null}
 
-      <form key={editingSet ? `edit-${editingSet.id}` : `new-${formKey}`} action={saveSet} onKeyDown={handleFormKeyDown} className={`${styles.form} ${styles.setForm}`}>
+      <form
+        key={formId}
+        action={saveSet}
+        onKeyDown={handleFormKeyDown}
+        onInput={(e) => {
+          let data = new FormData(e.currentTarget);
+          let unit = data.get("weightUnit");
+          setTyped({ form: formId, weight: parseNumber(data, "weight"), unit: isWeightUnit(unit) ? unit : defaultUnit });
+        }}
+        className={`${styles.form} ${styles.setForm}`}
+      >
         <div className={styles.field}>
           <label htmlFor={`${idPrefix}-input`}>Settings</label>
           <input
@@ -291,11 +329,17 @@ export function RunSession({
                 type="number"
                 step="any"
                 inputMode="decimal"
-                defaultValue={(editingSet ? editingSet.weight : previous?.weight) ?? undefined}
+                defaultValue={defaultWeight ?? undefined}
+                aria-describedby={plates ? `${idPrefix}-plates` : undefined}
                 className={styles.input}
               />
             </label>
           </div>
+          {plates ? (
+            <p id={`${idPrefix}-plates`} className={styles.plates}>
+              {plates}
+            </p>
+          ) : null}
           <label className={styles.field}>
             Reps
             <input
