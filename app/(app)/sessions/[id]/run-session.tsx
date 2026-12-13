@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { KeyHint } from "@/components/key-hint";
 import { enqueue } from "@/lib/changes/store";
 import { optionalText, parseNumber } from "@/lib/form";
+import { isModalOpen, isTyping } from "@/lib/keyboard";
 import { plateHint } from "@/lib/plates";
 import type { LastPerformance, LoggedSet, SessionExerciseWithSets } from "@/lib/sessions/data";
 import { formatMonthDay, formatSet, formatSets } from "@/lib/sessions/format";
@@ -32,15 +33,18 @@ export function StepHeader({
   onPrev: (() => void) | null;
   onNext: (() => void) | null;
 }) {
-  let isClient = useIsClient();
-  let mod = isClient && /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌥" : "Alt+";
-
-  // Alt+J / Alt+K (vim's down/up) step through exercises, even mid-typing.
-  // Matched by physical key, since macOS Option turns J/K into ∆/˚.
+  // J and K (vim's down/up) step through exercises outside text fields, and
+  // with Alt/Option even mid-typing. macOS Option can report as AltGraph, and
+  // turns J/K into ∆/˚, so match the modifier either way and the key or that character.
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector("dialog[open]")) return;
-      let action = e.code === "KeyJ" ? onNext : e.code === "KeyK" ? onPrev : undefined;
+      let option = e.altKey || e.getModifierState("AltGraph");
+      if (e.metaKey || e.shiftKey || isModalOpen()) return;
+      if (e.ctrlKey && !e.getModifierState("AltGraph")) return;
+      if (!option && isTyping(e)) return;
+      let next = e.code === "KeyJ" || e.key === "∆";
+      let prev = e.code === "KeyK" || e.key === "˚";
+      let action = next ? onNext : prev ? onPrev : undefined;
       if (action === undefined) return;
       e.preventDefault();
       action?.();
@@ -69,7 +73,7 @@ export function StepHeader({
           type="button"
           className={styles.stepButton}
           aria-label="Previous step"
-          aria-keyshortcuts="Alt+K"
+          aria-keyshortcuts="K Alt+K"
           disabled={!onPrev}
           onClick={onPrev ?? undefined}
         >
@@ -77,18 +81,16 @@ export function StepHeader({
             <path d="M7.5 2.5 2.5 8l5 5.5" />
           </svg>
           Previous
-          <kbd className={styles.stepKey} aria-hidden="true">{mod}K</kbd>
         </button>
         <p className={styles.positionLabel}>{label}</p>
         <button
           type="button"
           className={`${styles.stepButton} ${styles.stepNext}`}
           aria-label="Next step"
-          aria-keyshortcuts="Alt+J"
+          aria-keyshortcuts="J Alt+J"
           disabled={!onNext}
           onClick={onNext ?? undefined}
         >
-          <kbd className={styles.stepKey} aria-hidden="true">{mod}J</kbd>
           Next
           <svg className={styles.chevron} viewBox="0 0 10 16" aria-hidden="true">
             <path d="m2.5 2.5 5 5.5-5 5.5" />

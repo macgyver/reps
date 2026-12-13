@@ -1,0 +1,94 @@
+@use "../../styles/variables" as *;
+
+.footer {
+  display: flex;
+  justify-content: center;
+  padding: $space-6 $space-4;
+}
+
+.link {
+  @include tap-target-sm;
+  padding: 0 $space-2;
+  border: none;
+  background: none;
+  font-size: $font-size-xs;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--foreground);
+  }
+}
+
+.dialog {
+  width: min(28rem, calc(100% - #{$space-8}));
+  margin: auto;
+  padding: $space-4;
+  border: 1px solid var(--border);
+  border-radius: $radius;
+  background: var(--surface-solid);
+  color: var(--foreground);
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0.4);
+  }
+}
+
+.title {
+  font-size: $font-size-lg;
+}
+
+.list {
+  margin-top: $space-3;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: $space-3;
+  padding: $space-2 0;
+
+  & + & {
+    border-top: 1px solid var(--border);
+  }
+}
+
+.keys {
+  display: flex;
+  flex: none;
+  gap: $space-1;
+  min-width: 7rem;
+}
+
+.key {
+  padding: 0 $space-1;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  font-family: inherit;
+  font-size: $font-size-xs;
+  white-space: nowrap;
+}
+
+.note {
+  margin-top: $space-3;
+  font-size: $font-size-xs;
+  color: var(--muted);
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: $space-3;
+}
+
+.close {
+  @include tap-target-sm;
+  padding: 0 $space-3;
+  border: none;
+  border-radius: $radius;
+  background: none;
+  font-size: $font-size-sm;
+  color: var(--accent);
+  cursor: pointer;
+}
