@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
 
 export type LoginState = { error: string } | { sent: true } | null;
 
@@ -17,7 +17,12 @@ export async function signInWithMagicLink(
   // the login page reads, so it works in any browser. PKCE would need a
   // verifier cookie from the browser that asked, which breaks when the link
   // opens elsewhere (email app, another browser, the home-screen app).
-  let supabase = await createClient("implicit");
+  // A plain client: @supabase/ssr's clients always force PKCE.
+  let supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false } },
+  );
   let siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
   let { error } = await supabase.auth.signInWithOtp({

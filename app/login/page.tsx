@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useActionState, useEffect, useState, useSyncExternalStore } from "react";
+import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/client";
 import { signInWithMagicLink, type LoginState } from "./actions";
@@ -11,8 +12,10 @@ function subscribeToHash(onChange: () => void) {
   return () => removeEventListener("hashchange", onChange);
 }
 
-export default function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  let linkError = use(searchParams).error;
+export default function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; code?: string }> }) {
+  let { error: linkError, code } = use(searchParams);
+  // Older PKCE links land here with ?code; the callback exchanges it or explains why it can't.
+  if (code) redirect(`/auth/callback?code=${encodeURIComponent(code)}`);
   let [state, formAction] = useActionState<LoginState, FormData>(signInWithMagicLink, null);
   // The magic link lands here with the session (or an error) in the #fragment.
   let hash = new URLSearchParams(useSyncExternalStore(subscribeToHash, () => location.hash, () => "").slice(1));
