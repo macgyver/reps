@@ -52,6 +52,11 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
       exercises = exercises.map((e) => (e.id === p.sessionExerciseId ? { ...e, settings: p.settings } : e));
     } else if (p.kind === "removeSessionExercise") {
       exercises = exercises.filter((e) => e.id !== p.sessionExerciseId);
+    } else if (p.kind === "reorderSessionExercises") {
+      let positions = new Map(p.order.map((id, position) => [id, position]));
+      exercises = exercises
+        .map((e) => ({ ...e, position: positions.get(e.id) ?? e.position }))
+        .sort((a, b) => a.position - b.position);
     } else if (p.kind === "logSet") {
       exercises = exercises.map((e) =>
         e.id !== p.sessionExerciseId || !e.sets || e.sets.some((s) => s.id === p.setId)

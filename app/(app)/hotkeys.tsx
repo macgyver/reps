@@ -9,6 +9,8 @@ const HOTKEYS = [
   { keys: ["K"], action: "Previous exercise" },
   { keys: ["Enter"], action: "Log set" },
   { keys: ["Shift", "Enter"], action: "Log set and go to the next exercise" },
+  { keys: ["↑", "↓"], action: "Move the selected exercise while designing a session" },
+  { keys: ["Esc"], action: "Deselect the exercise" },
   { keys: ["?"], action: "Show these hotkeys" },
 ];
 

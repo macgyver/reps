@@ -248,7 +248,7 @@ export function RunSession({
   // The form remounts per set, so what was typed only counts for this one.
   let formId = editingSet ? `edit-${editingSet.id}` : `new-${formKey}`;
   let current = typed?.form === formId ? typed : { weight: defaultWeight, unit: defaultUnit };
-  let plates = plateHint(current.weight, current.unit);
+  let plates = plateHint(exercise.exerciseName, current.weight, current.unit);
 
   return (
     <div className={styles.container}>

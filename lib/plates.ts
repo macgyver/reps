@@ -1,24 +1,35 @@
 import type { WeightUnit } from "./weight-units";
 
-// A standard bar and plate set per unit; only heavier weights get a hint.
-const LOADING: Record<WeightUnit, { bar: number; above: number; plates: number[] }> = {
-  lbs: { bar: 45, above: 80, plates: [45, 35, 25, 10, 5, 2.5] },
-  kgs: { bar: 20, above: 36, plates: [25, 20, 15, 10, 5, 2.5, 1.25] },
+const PLATES: Record<WeightUnit, number[]> = {
+  lbs: [45, 35, 25, 10, 5, 2.5],
+  kgs: [25, 20, 15, 10, 5, 2.5, 1.25],
 };
 
-// e.g. "Per side on a 45 lb bar: 2 × 35, 1 × 10, 1 × 2.5 lb", or null when
-// the weight is light or can't be loaded exactly.
-export function plateHint(weight: number | null, unit: WeightUnit): string | null {
-  let { bar, above, plates } = LOADING[unit];
-  if (weight === null || !(weight > above)) return null;
-  let left = (weight - bar) / 2;
+// What the empty implement weighs, matched by exercise name, first match wins.
+const BASES = [
+  { match: "leg press", label: "leg press", base: { lbs: 182, kgs: 83 } },
+  { match: "smith", label: "Smith machine", base: { lbs: 68, kgs: 31 } },
+  { match: "barbell", label: "barbell", base: { lbs: 44, kgs: 20 } },
+];
+
+// e.g. "Per side on a 44 lb barbell: 2 × 45 lb (134 lb total)", the closest
+// load at or under the weight; null for other exercises or no plates.
+export function plateHint(exerciseName: string, weight: number | null, unit: WeightUnit): string | null {
+  let name = exerciseName.toLowerCase();
+  let implement = BASES.find(({ match }) => name.includes(match));
+  if (!implement || weight === null) return null;
+  let base = implement.base[unit];
+  let left = (weight - base) / 2;
+  if (!(left > 0)) return null;
   let parts: string[] = [];
-  for (let plate of plates) {
+  for (let plate of PLATES[unit]) {
     let count = Math.floor(left / plate + 1e-9);
     if (!count) continue;
     parts.push(`${count} × ${plate}`);
     left -= count * plate;
   }
+  if (!parts.length) return null;
   let label = unit.slice(0, -1);
-  return Math.abs(left) < 1e-9 ? `Per side on a ${bar} ${label} bar: ${parts.join(", ")} ${label}` : null;
+  let total = left > 1e-9 ? ` (${+(weight - left * 2).toFixed(2)} ${label} total)` : "";
+  return `Per side on a ${base} ${label} ${implement.label}: ${parts.join(", ")} ${label}${total}`;
 }

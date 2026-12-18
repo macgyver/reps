@@ -50,6 +50,8 @@ export function getRefs(payload: ChangePayload): Refs {
         requires: [payload.sessionExerciseId],
         writes: [payload.sessionExerciseId],
       };
+    case "reorderSessionExercises":
+      return { creates: [], requires: payload.order, writes: [`order:${payload.sessionId}`] };
     case "logSet":
       return { creates: [payload.setId], requires: [payload.sessionExerciseId], writes: [] };
     case "updateSet":

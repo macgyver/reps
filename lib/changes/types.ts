@@ -48,6 +48,8 @@ export type ChangePayload =
     }
   | { kind: "updateExerciseSettings"; sessionExerciseId: string; sessionId: string; settings: string | null }
   | { kind: "removeSessionExercise"; sessionExerciseId: string; sessionId: string }
+  // Session exercise ids in their new order; each takes its index as position.
+  | { kind: "reorderSessionExercises"; sessionId: string; order: string[] }
   | ({ kind: "logSet"; performedAt: string } & SetFields)
   | ({ kind: "updateSet" } & SetFields)
   | { kind: "deleteSet"; setId: string; sessionId: string; sessionExerciseId: string }

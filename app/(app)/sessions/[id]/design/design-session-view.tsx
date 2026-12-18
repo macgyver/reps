@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChangeStatusMarker } from "@/components/change-status";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { applyToExercises, applyToSession } from "@/lib/changes/apply";
@@ -10,6 +10,7 @@ import { useChanges, useRefreshAfterSaved } from "@/lib/changes/hooks";
 import { enqueue } from "@/lib/changes/store";
 import type { ChangePayload } from "@/lib/changes/types";
 import type { Exercise } from "@/lib/exercises/data";
+import { isModalOpen, isTyping } from "@/lib/keyboard";
 import type { LastPerformance, SessionExerciseWithSets, SessionWithSets } from "@/lib/sessions/data";
 import { formatMonthDay, formatSets } from "@/lib/sessions/format";
 import { useIsClient } from "@/lib/use-is-client";
@@ -53,6 +54,40 @@ export function DesignSessionView({
   let [confirmingDelete, setConfirmingDelete] = useState(false);
   let totalSets = session.exercises.reduce((n, e) => n + e.sets.length, 0);
   let router = useRouter();
+  let [selected, setSelected] = useState<string | null>(null);
+  let selectedIndex = session.exercises.findIndex((e) => e.id === selected);
+  let [announcement, setAnnouncement] = useState("");
+
+  function move(index: number, delta: number) {
+    let target = index + delta;
+    let exercise = session.exercises[index];
+    if (!exercise || target < 0 || target >= session.exercises.length) return;
+    let order = session.exercises.map((e) => e.id);
+    [order[index], order[target]] = [order[target], order[index]];
+    // Reordering the list can move the focused button's node, which blurs it.
+    let focused = document.activeElement;
+    requestAnimationFrame(() => focused instanceof HTMLElement && focused !== document.activeElement && focused.focus());
+    enqueue(
+      { kind: "reorderSessionExercises", sessionId: session.id, order },
+      `Moved ${exercise.exerciseName} ${delta < 0 ? "up" : "down"}`,
+    );
+    setAnnouncement(`${exercise.exerciseName} moved to ${target + 1} of ${order.length}`);
+  }
+
+  // Arrow keys move the selected exercise; Escape deselects it.
+  useEffect(() => {
+    if (selectedIndex === -1) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || isTyping(e) || isModalOpen()) return;
+      let delta = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+      if (e.key === "Escape") setSelected(null);
+      else if (delta) move(selectedIndex, delta);
+      else return;
+      e.preventDefault();
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  });
 
   // Ref callback that restores focus to a row button once it remounts after
   // the row leaves its change mode.
@@ -137,8 +172,64 @@ export function DesignSessionView({
     }
 
     let lastPerformance = lastPerformances[exercise.exerciseId];
+    let isSelected = exercise.id === selected;
+    let last = session.exercises.length - 1;
     return (
       <>
+        {last > 0 ? (
+          <div className={styles.reorder}>
+            <button
+              type="button"
+              className={styles.selectButton}
+              aria-pressed={isSelected}
+              aria-label={`Reorder ${exercise.exerciseName}`}
+              title="Select to reorder"
+              onClick={() => {
+                setSelected(isSelected ? null : exercise.id);
+                setAnnouncement("");
+              }}
+            >
+              {/* Lucide's "hand" and "grab" icons (ISC): open, then closed when held. */}
+              <svg className={styles.buttonIcon} viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d={
+                    isSelected
+                      ? "M18 11.5V9a2 2 0 0 0-4 0v1.4M14 10V8a2 2 0 0 0-4 0v2M10 9.9V9a2 2 0 0 0-4 0v5M6 14a2 2 0 0 0-4 0M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8 2 2 0 1 1 4 0"
+                      : "M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"
+                  }
+                />
+              </svg>
+            </button>
+            {isSelected ? (
+              <>
+                <button
+                  type="button"
+                  className={`${styles.rowButton} ${styles.moveButton} ${styles.moveUp}`}
+                  aria-label={`Move ${exercise.exerciseName} up`}
+                  aria-keyshortcuts="ArrowUp"
+                  aria-disabled={index === 0}
+                  onClick={() => move(index, -1)}
+                >
+                  <svg className={styles.buttonIcon} viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m6 15 6-6 6 6" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.rowButton} ${styles.moveButton} ${styles.moveDown}`}
+                  aria-label={`Move ${exercise.exerciseName} down`}
+                  aria-keyshortcuts="ArrowDown"
+                  aria-disabled={index === last}
+                  onClick={() => move(index, 1)}
+                >
+                  <svg className={styles.buttonIcon} viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+              </>
+            ) : null}
+          </div>
+        ) : null}
         <div className={styles.exerciseInfo}>
           <span>{exercise.exerciseName}</span> <ChangeStatusMarker entityId={exercise.id} />
           {sets ? <p className={styles.lastTime}>This session: {setCount(sets)}</p> : null}
@@ -187,7 +278,7 @@ export function DesignSessionView({
 
       <ul className={styles.exerciseList}>
         {session.exercises.map((exercise, index) => (
-          <li key={exercise.id} className={styles.exerciseRow}>
+          <li key={exercise.id} className={`${styles.exerciseRow} ${exercise.id === selected ? styles.selected : ""}`}>
             {renderRow(exercise, index)}
           </li>
         ))}
@@ -195,6 +286,7 @@ export function DesignSessionView({
           <li className={styles.empty}>No exercises yet.</li>
         ) : null}
       </ul>
+      <p role="status" className={styles.srOnly}>{announcement}</p>
 
       <div className={styles.addCard}>
         <ExercisePicker searchRef={searchRef} label="Search exercises to add" exercises={exercises} lastUsed={lastUsed} onPick={add} />

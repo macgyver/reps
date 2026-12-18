@@ -102,6 +102,14 @@ export async function runChange(
           .eq("id", payload.sessionExerciseId)
           .abortSignal(signal),
       );
+    case "reorderSessionExercises":
+      return (
+        await Promise.all(
+          payload.order.map((id, position) =>
+            supabase.from("session_exercises").update({ position }).eq("id", id).abortSignal(signal),
+          ),
+        )
+      ).forEach(check);
     case "logSet":
       return check(
         await upsert("sets", {
