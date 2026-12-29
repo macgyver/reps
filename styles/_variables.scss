@@ -30,6 +30,28 @@ $radius: 0.5rem;
   padding: $space-4;
 }
 
+// A label with controls beside it. When the row gets narrow, the label takes
+// the full width and the controls wrap below it as one group (wrapping
+// within themselves only if they must). The growing label is what pushes the
+// controls to the end; once wrapped, nothing does, so they sit at the start.
+@mixin summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: $space-3;
+}
+
+@mixin summary-label {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@mixin summary-controls {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 // Single-line text inputs and selects.
 @mixin text-input {
   @include tap-target;

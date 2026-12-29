@@ -11,10 +11,11 @@
 }
 
 .topRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: $space-3;
+  @include summary-row;
+
+  > :first-child {
+    @include summary-label;
+  }
 }
 
 .chevron {
@@ -35,8 +36,8 @@
 }
 
 .topLinks {
-  display: flex;
-  margin-right: -$space-2;
+  @include summary-controls;
+  margin: 0 (-$space-2);
 }
 
 .editLink {
@@ -84,11 +85,16 @@
 }
 
 .previousSetRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: $space-2;
+  @include summary-row;
   font-size: $font-size-sm;
+}
+
+.previousSetLabel {
+  @include summary-label;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
 }
 
 .previousSetIndex {
@@ -106,8 +112,7 @@
 }
 
 .setActions {
-  display: flex;
-  margin-left: auto;
+  @include summary-controls;
 }
 
 .editSetButton,

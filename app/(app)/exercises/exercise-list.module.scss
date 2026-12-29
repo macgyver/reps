@@ -18,10 +18,11 @@
 }
 
 .itemHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: $space-2;
+  @include summary-row;
+
+  > :first-child {
+    @include summary-label;
+  }
 }
 
 .name {

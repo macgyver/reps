@@ -88,15 +88,17 @@ export function Suggestions({
                     <span>{exercise.name}</span>
                     <p className={styles.lastTime}>{reason}</p>
                   </div>
-                  <button
-                    type="button"
-                    className={styles.rowButton}
-                    aria-label={added ? `${exercise.name} added` : `Add ${exercise.name}`}
-                    aria-disabled={added}
-                    onClick={() => !added && onAdd(exercise.id, exercise.name)}
-                  >
-                    {added ? "Added" : "Add"}
-                  </button>
+                  <div className={styles.rowControls}>
+                    <button
+                      type="button"
+                      className={styles.rowButton}
+                      aria-label={added ? `${exercise.name} added` : `Add ${exercise.name}`}
+                      aria-disabled={added}
+                      onClick={() => !added && onAdd(exercise.id, exercise.name)}
+                    >
+                      {added ? "Added" : "Add"}
+                    </button>
+                  </div>
                 </li>
               );
             })}

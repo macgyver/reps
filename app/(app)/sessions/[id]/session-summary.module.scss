@@ -9,16 +9,16 @@
 }
 
 .titleRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: $space-3;
+  @include summary-row;
+  row-gap: $space-2;
+
+  > h1 {
+    @include summary-label;
+  }
 }
 
 .shareButtons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  @include summary-controls;
   gap: $space-2;
 }
 
@@ -67,10 +67,11 @@
 }
 
 .exerciseHeader {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: $space-3;
+  @include summary-row;
+
+  > h2 {
+    @include summary-label;
+  }
 }
 
 .editLink {
@@ -79,7 +80,7 @@
   align-items: center;
   flex-shrink: 0;
   padding: 0 $space-2;
-  margin-right: -$space-2;
+  margin: 0 (-$space-2);
   color: var(--accent);
   font-size: $font-size-sm;
 }

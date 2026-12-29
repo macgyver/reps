@@ -205,10 +205,12 @@ export function RunSession({
     let label = `set ${index + 1}, ${formatSet(set)}`;
     return (
       <li key={set.id} className={styles.previousSetRow}>
-        <span className={styles.previousSetIndex}>Set {index + 1}</span>
-        <span>{formatSet(set)}</span>
-        {set.notes ? <span className={styles.previousSetNotes}>{set.notes}</span> : null}
-        <ChangeStatusMarker entityId={set.id} />
+        <span className={styles.previousSetLabel}>
+          <span className={styles.previousSetIndex}>Set {index + 1}</span>
+          <span>{formatSet(set)}</span>
+          {set.notes ? <span className={styles.previousSetNotes}>{set.notes}</span> : null}
+          <ChangeStatusMarker entityId={set.id} />
+        </span>
         <span className={styles.setActions}>
           <button
             type="button"

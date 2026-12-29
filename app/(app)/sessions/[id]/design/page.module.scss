@@ -18,12 +18,13 @@
 }
 
 .exerciseRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: $space-3;
+  @include summary-row;
   padding: $space-2 $space-3;
   @include surface;
+}
+
+.rowControls {
+  @include summary-controls;
 }
 
 .selected {
@@ -58,8 +59,7 @@
 }
 
 .exerciseInfo {
-  flex: 1;
-  min-width: 0;
+  @include summary-label;
 }
 
 .lastTime {
@@ -154,11 +154,12 @@
 }
 
 .titleRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: $space-2 $space-3;
+  @include summary-row;
+  row-gap: $space-2;
+
+  > h1 {
+    @include summary-label;
+  }
 }
 
 .deleteButton {

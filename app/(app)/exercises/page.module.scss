@@ -9,10 +9,13 @@
 }
 
 .headerRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include summary-row;
+  row-gap: $space-2;
   margin-bottom: $space-4;
+
+  > h1 {
+    @include summary-label;
+  }
 }
 
 .newButton {

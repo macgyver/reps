@@ -239,27 +239,29 @@ export function DesignSessionView({
             </p>
           ) : null}
         </div>
-        <button
-          type="button"
-          ref={focusOnMount(`change:${exercise.id}`)}
-          className={styles.rowButton}
-          aria-label={`Change ${exercise.exerciseName}`}
-          onClick={() => setPending({ id: exercise.id, action: "change" })}
-        >
-          Change
-        </button>
-        <button
-          type="button"
-          ref={(button) => {
-            if (button) removeButtons.current.set(exercise.id, button);
-            else removeButtons.current.delete(exercise.id);
-          }}
-          className={styles.removeButton}
-          aria-label={`Remove ${exercise.exerciseName}`}
-          onClick={() => setRemoving(index)}
-        >
-          Remove
-        </button>
+        <div className={styles.rowControls}>
+          <button
+            type="button"
+            ref={focusOnMount(`change:${exercise.id}`)}
+            className={styles.rowButton}
+            aria-label={`Change ${exercise.exerciseName}`}
+            onClick={() => setPending({ id: exercise.id, action: "change" })}
+          >
+            Change
+          </button>
+          <button
+            type="button"
+            ref={(button) => {
+              if (button) removeButtons.current.set(exercise.id, button);
+              else removeButtons.current.delete(exercise.id);
+            }}
+            className={styles.removeButton}
+            aria-label={`Remove ${exercise.exerciseName}`}
+            onClick={() => setRemoving(index)}
+          >
+            Remove
+          </button>
+        </div>
       </>
     );
   }
