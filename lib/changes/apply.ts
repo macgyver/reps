@@ -95,9 +95,6 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
       );
     } else if (p.kind === "setCurrentExercise") {
       result.currentExerciseId = p.sessionExerciseId;
-    } else if (p.kind === "completeSession") {
-      result.completedAt = p.completedAt;
-      result.currentExerciseId = null;
     }
   }
 
@@ -115,7 +112,6 @@ export function applyToSessions(sessions: SessionWithSets[], changes: Change[]):
       id: p.sessionId,
       userId: getUserId() ?? "",
       createdAt: p.createdAt,
-      completedAt: null,
       notes: null,
       currentExerciseId: null,
       exercises: [],

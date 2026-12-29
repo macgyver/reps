@@ -61,12 +61,6 @@ export function getRefs(payload: ChangePayload): Refs {
     // pointer, so a failed one doesn't hold back unrelated session edits.
     case "setCurrentExercise":
       return { creates: [], requires: [payload.sessionId], writes: [`current:${payload.sessionId}`] };
-    case "completeSession":
-      return {
-        creates: [],
-        requires: [payload.sessionId],
-        writes: [payload.sessionId, `current:${payload.sessionId}`],
-      };
     case "updateWeightUnit":
       return { creates: [], requires: [], writes: ["weightUnit"] };
     case "updateHandle":

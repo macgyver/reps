@@ -8,7 +8,6 @@ const SESSION_WITH_SETS_SELECT = `
   id,
   userId:user_id,
   createdAt:created_at,
-  completedAt:completed_at,
   notes,
   currentExerciseId:current_session_exercise_id,
   exercises:session_exercises(

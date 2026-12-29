@@ -25,11 +25,8 @@ export function formatSessionDate(isoDate: string): string {
 }
 
 // Time alone when it falls on the same day as `sameDayAs`; otherwise prefixed with the date.
-export function formatTime(isoDate: string, sameDayAs?: string): string {
-  let date = new Date(isoDate);
-  let time = date.toLocaleTimeString(undefined, { timeStyle: "short" });
-  if (!sameDayAs || date.toDateString() === new Date(sameDayAs).toDateString()) return time;
-  return `${formatWeekdayMonthDay(isoDate)}, ${time}`;
+export function formatTime(isoDate: string): string {
+  return new Date(isoDate).toLocaleTimeString(undefined, { timeStyle: "short" });
 }
 
 export function formatWeekdayMonthDay(isoDate: string): string {

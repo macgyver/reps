@@ -6,10 +6,10 @@ import { enqueue } from "@/lib/changes/store";
 import { useIsClient } from "@/lib/use-is-client";
 import type { SessionWithSets } from "@/lib/sessions/data";
 import { formatSet } from "@/lib/sessions/format";
-import styles from "./completed-summary.module.scss";
+import styles from "./session-summary.module.scss";
 
 function sessionDate(session: SessionWithSets): Date {
-  return new Date(session.createdAt ?? session.completedAt ?? Date.now());
+  return new Date(session.createdAt ?? Date.now());
 }
 
 function toPlainText(session: SessionWithSets): string {
@@ -31,7 +31,7 @@ function toPlainText(session: SessionWithSets): string {
   return lines.join("\n");
 }
 
-export function CompletedSummary({ session }: { session: SessionWithSets }) {
+export function SessionSummary({ session }: { session: SessionWithSets }) {
   let isClient = useIsClient();
   let canShare = isClient && typeof navigator.share === "function";
 
@@ -60,7 +60,7 @@ export function CompletedSummary({ session }: { session: SessionWithSets }) {
         <h1>Session summary</h1>
         <div className={styles.shareButtons}>
           <Link
-            href={`/sessions/${session.id}?edit`}
+            href={`/sessions/${session.id}`}
             className={styles.copyButton}
             onClick={() => {
               if (session.currentExerciseId) {
@@ -98,7 +98,7 @@ export function CompletedSummary({ session }: { session: SessionWithSets }) {
             <div className={styles.exerciseHeader}>
               <h2>{exercise.exerciseName}</h2>
               <Link
-                href={`/sessions/${session.id}?edit`}
+                href={`/sessions/${session.id}`}
                 className={styles.editLink}
                 aria-label={`Edit ${exercise.exerciseName}`}
                 onClick={() =>

@@ -28,12 +28,6 @@ function SessionDetails({ session }: { session: SessionWithSets }) {
       {isClient && session.createdAt ? (
         <p className={styles.sessionTimes}>
           <time dateTime={session.createdAt}>{formatTime(session.createdAt)}</time>
-          {session.completedAt ? (
-            <>
-              {" – "}
-              <time dateTime={session.completedAt}>{formatTime(session.completedAt, session.createdAt)}</time>
-            </>
-          ) : null}
         </p>
       ) : null}
       {session.notes ? <p className={styles.sessionNotes}>{session.notes}</p> : null}
@@ -154,11 +148,7 @@ export function HomeView({ sessions: serverSessions }: { sessions: SessionWithSe
               >
                 <span className={styles.sessionLabel}>
                   {session.createdAt ? (isClient ? formatWeekdayMonthDay(session.createdAt) : null) : "New session"}
-                </span>
-                <span className={styles.status}>
-                  {session.completedAt ? "Completed" : session.createdAt ? "In progress" : "Not started"}
-                </span>
-              </Link>
+                </span>              </Link>
               <ChangeStatusMarker entityId={session.id} />
               {/* The toggle only — no revealed content inside it, so this
                   element's own size never changes and the row above never

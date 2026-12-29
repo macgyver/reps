@@ -57,11 +57,10 @@ export const sessions = pgTable("sessions", {
   // The workout's date: null until the session is first started, then
   // stamped and editable. (Named before it meant that.)
   createdAt: timestamp("created_at", { withTimezone: true }),
-  completedAt: timestamp("completed_at", { withTimezone: true }),
   // Free text (warm-up, goals…) shown before the first exercise.
   notes: text("notes"),
   // The exercise being shown while running the session, so it resumes in
-  // place; null shows the notes step, and it's cleared on completion.
+  // place; null shows the notes step.
   // Deliberately not a foreign key: a second relationship between these
   // tables would make PostgREST embeds ambiguous, and a stale id just falls
   // back to the first exercise.

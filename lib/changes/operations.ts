@@ -134,11 +134,6 @@ export async function runChange(
       return check(await supabase.from("sets").delete().eq("id", payload.setId).abortSignal(signal));
     case "setCurrentExercise":
       return updateSession(payload.sessionId, { current_session_exercise_id: payload.sessionExerciseId });
-    case "completeSession":
-      return updateSession(payload.sessionId, {
-        completed_at: payload.completedAt,
-        current_session_exercise_id: null,
-      });
     case "updateWeightUnit":
       return check(
         await supabase

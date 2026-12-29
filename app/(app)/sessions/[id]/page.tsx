@@ -9,10 +9,10 @@ export default async function SessionPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ summary?: string }>;
 }) {
   let { id } = await params;
-  let editing = (await searchParams).edit !== undefined;
+  let summary = (await searchParams).summary !== undefined;
   let user = await getCurrentUser();
   if (!user) redirect("/login");
 
@@ -29,6 +29,6 @@ export default async function SessionPage({
   ]);
 
   return (
-    <SessionView session={session} lastPerformances={Object.fromEntries(lastPerformances)} weightUnit={weightUnit} editing={editing} />
+    <SessionView session={session} lastPerformances={Object.fromEntries(lastPerformances)} weightUnit={weightUnit} summary={summary} />
   );
 }

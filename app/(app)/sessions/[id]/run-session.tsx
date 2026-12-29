@@ -21,14 +21,12 @@ export type FocusTarget = "heading" | "settings";
 export function StepHeader({
   sessionId,
   createdAt,
-  completed,
   label,
   onPrev,
   onNext,
 }: {
   sessionId: string;
   createdAt: string;
-  completed: boolean;
   label: string;
   onPrev: (() => void) | null;
   onNext: (() => void) | null;
@@ -58,11 +56,9 @@ export function StepHeader({
       <div className={styles.topRow}>
         <SessionDateEditor sessionId={sessionId} createdAt={createdAt} />
         <span className={styles.topLinks}>
-          {completed ? (
-            <Link href={`/sessions/${sessionId}`} className={styles.editLink}>
-              View session
-            </Link>
-          ) : null}
+          <Link href={`/sessions/${sessionId}?summary`} className={styles.editLink}>
+            View session
+          </Link>
           <Link href={`/sessions/${sessionId}/design`} className={styles.editLink}>
             Design session
           </Link>
@@ -111,7 +107,6 @@ export function RunSession({
   onPrev,
   onNext,
   onFinish,
-  completed,
   focusTarget,
   preferredWeightUnit,
 }: {
@@ -124,7 +119,6 @@ export function RunSession({
   onPrev: (() => void) | null;
   onNext: ((focus: FocusTarget) => void) | null;
   onFinish: () => void;
-  completed: boolean;
   focusTarget: FocusTarget | null;
   preferredWeightUnit: WeightUnit;
 }) {
@@ -258,7 +252,6 @@ export function RunSession({
       <StepHeader
         sessionId={sessionId}
         createdAt={createdAt}
-        completed={completed}
         label={`Exercise ${position} of ${total}`}
         onPrev={onPrev}
         onNext={onNext ? () => onNext("heading") : null}
@@ -382,7 +375,7 @@ export function RunSession({
             className={styles.logAndCompleteButton}
             aria-keyshortcuts="Shift+Enter"
           >
-            {onNext ? "Log set and go to next exercise" : completed ? "Log set and finish editing" : "Log set and finish session"}
+            {onNext ? "Log set and go to next exercise" : "Log set and view session"}
             <KeyHint shift className={styles.keyHint} />
           </button>
         )}
@@ -408,7 +401,7 @@ export function RunSession({
       {onNext ? null : (
         <div className={styles.navRow}>
           <button type="button" className={styles.completeButton} onClick={onFinish}>
-            {completed ? "Done editing" : "Finish session"}
+            View session
           </button>
         </div>
       )}

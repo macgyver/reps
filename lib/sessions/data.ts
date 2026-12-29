@@ -14,7 +14,6 @@ export type Session = {
   id: string;
   userId: string;
   createdAt: string | null;
-  completedAt: string | null;
   notes: string | null;
   currentExerciseId: string | null;
   exercises: SessionExercise[];
@@ -49,7 +48,7 @@ export async function getSessionListForUser(): Promise<SessionWithSets[]> {
   let supabase = await createClient();
   let { data, error } = await supabase
     .from("sessions")
-    .select("id, userId:user_id, createdAt:created_at, completedAt:completed_at")
+    .select("id, userId:user_id, createdAt:created_at")
     .order("created_at", { ascending: false, nullsFirst: true });
 
   if (error) throw error;

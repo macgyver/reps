@@ -299,8 +299,8 @@ export function DesignSessionView({
       </div>
 
       {session.exercises.length > 0 ? (
-        <Link href={`/sessions/${session.id}${session.completedAt ? "?edit" : ""}`} className={styles.startButton}>
-          {session.completedAt ? "Back to session" : "Start session"}
+        <Link href={`/sessions/${session.id}`} className={styles.startButton}>
+          {session.createdAt ? "Back to session" : "Start session"}
         </Link>
       ) : null}
 

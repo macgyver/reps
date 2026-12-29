@@ -56,12 +56,6 @@
   white-space: nowrap;
 }
 
-.status {
-  flex-shrink: 0;
-  font-size: $font-size-sm;
-  color: var(--muted);
-}
-
 .disclosure {
   flex-shrink: 0;
   padding-right: $space-2;

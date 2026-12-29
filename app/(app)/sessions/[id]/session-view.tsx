@@ -8,27 +8,27 @@ import { applyToSession, applyToWeightUnit } from "@/lib/changes/apply";
 import { enqueue } from "@/lib/changes/store";
 import type { LastPerformance, SessionWithSets } from "@/lib/sessions/data";
 import type { WeightUnit } from "@/lib/weight-units";
-import { CompletedSummary } from "./completed-summary";
 import { RunSession, type FocusTarget } from "./run-session";
 import { SessionNotes } from "./session-notes";
+import { SessionSummary } from "./session-summary";
 import styles from "./page.module.scss";
 
 export function SessionView({
   session: serverSession,
   lastPerformances,
   weightUnit,
-  editing,
+  summary,
 }: {
   session: SessionWithSets;
   lastPerformances: Record<string, LastPerformance>;
   weightUnit: WeightUnit;
-  editing: boolean;
+  summary: boolean;
 }) {
   let router = useRouter();
   let changes = useChanges();
   let session = applyToSession(serverSession, changes);
   let [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
-  let unstarted = !session.createdAt && session.exercises.length > 0;
+  let unstarted = !summary && !session.createdAt && session.exercises.length > 0;
 
   // Opening the run view is what starts a session, so that's when it gets
   // its date.
@@ -40,7 +40,7 @@ export function SessionView({
     }
   }, [unstarted, session.id]);
 
-  if (session.completedAt && !editing) return <CompletedSummary session={session} />;
+  if (summary) return <SessionSummary session={session} />;
 
   if (session.exercises.length === 0) {
     return (
@@ -63,11 +63,6 @@ export function SessionView({
     setFocusTarget(focus);
   }
 
-  function finish() {
-    if (session.completedAt) return router.replace(`/sessions/${session.id}`);
-    enqueue({ kind: "completeSession", sessionId: session.id, completedAt: new Date().toISOString() }, "Finished session");
-  }
-
   if (!session.currentExerciseId) {
     return (
       <SessionNotes
@@ -75,7 +70,6 @@ export function SessionView({
         sessionId={session.id}
         createdAt={session.createdAt}
         notes={session.notes}
-        completed={!!session.completedAt}
         firstExerciseName={session.exercises[0].exerciseName}
         onStart={() => navigate(session.exercises[0], "heading")}
         focusHeading={focusTarget === "heading"}
@@ -102,8 +96,7 @@ export function SessionView({
       lastPerformance={lastPerformances[exercise.exerciseId] ?? null}
       onPrev={() => navigate(prev ?? null, "heading")}
       onNext={next ? (focus) => navigate(next, focus) : null}
-      onFinish={finish}
-      completed={!!session.completedAt}
+      onFinish={() => router.push(`/sessions/${session.id}?summary`)}
       focusTarget={focusTarget}
       preferredWeightUnit={applyToWeightUnit(weightUnit, changes)}
     />

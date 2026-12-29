@@ -19,7 +19,7 @@ Phone-first workout logger, used mid-set on a weak gym signal, so speed and big 
 - In `db/policies.sql`, write Unicode escapes as `\x200D` (Postgres hex), since `\u…` escapes can be turned into raw characters when written.
 - **`DIRECT_URL` is the live database** (the prototype has no migrations; edit `db/schema.ts` directly). Check before anything destructive.
 - **The `$space-*` scale skips 5** (1/2/3/4/6/8). An undefined SCSS variable only fails at build time.
-- **Shared formatters change several screens at once.** `formatSet` and `formatSets` in `lib/sessions/format.ts` feed the home list, the run view, the design view's "Last time" line and the completed summary. Mention it when a change spreads.
+- **Shared formatters change several screens at once.** `formatSet` and `formatSets` in `lib/sessions/format.ts` feed the home list, the run view, the design view's "Last time" line and the session summary. Mention it when a change spreads.
 - **Removing a change kind can strand queued changes.** Changes persist in `localStorage`, and `operations.ts` has no default case, so a stale kind is silently marked saved.
 - **Dates and times render only on the client** (`isClient ? format(…) : null` via `useIsClient`); otherwise the server and browser timezones cause hydration mismatches.
 
@@ -33,12 +33,12 @@ Never use server actions. Every edit is optimistic, through `lib/changes/` (rati
 4. Fold it into the data in `apply.ts`.
 5. Call `enqueue(payload, "Human label")`.
 
-Reads come from server components through `lib/*/data.ts`. The exception is the homepage, which loads a light session list and fetches a row's full data in the browser on expand (and everything on export) through `lib/sessions/queries.ts`. Client `*-view.tsx` components render `applyToX(serverData, useChanges())`. State that must survive navigation goes in the URL (e.g. `/sessions/[id]?edit`).
+Reads come from server components through `lib/*/data.ts`. The exception is the homepage, which loads a light session list and fetches a row's full data in the browser on expand (and everything on export) through `lib/sessions/queries.ts`. Client `*-view.tsx` components render `applyToX(serverData, useChanges())`. State that must survive navigation goes in the URL (e.g. `/sessions/[id]?summary`).
 
 ## Non-obvious domain rules
 
 - `sessions.created_at` is the *workout date*: null means not started yet, and it's stamped when the run view first opens.
-- `completed_at` is never cleared. Editing a completed session uses `?edit`, and "Done editing" just navigates back to the summary.
+- Sessions have no in-progress/completed status. `/sessions/[id]` is always the logging view; `?summary` shows the read-only summary.
 - `current_exercise_id` is the resume pointer: null shows the session-notes step. It's deliberately not a foreign key.
 - Exercises are a shared library: everyone can read them, only the creator can edit. Variants point to their parent via `parentExerciseId`.
 - Admins are rows in the `admins` table, inserted by hand over `DIRECT_URL`; the app can only read it. They can merge any duplicate exercise into another via the `merge_exercises()` security-definer function in `db/policies.sql`.
