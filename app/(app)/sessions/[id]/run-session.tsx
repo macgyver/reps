@@ -149,6 +149,13 @@ export function RunSession({
         settings ? `Set ${exercise.exerciseName} settings to ${settings}` : `Cleared ${exercise.exerciseName} settings`,
       );
     }
+    let notes = optionalText(formData, "notes");
+    if (notes !== exercise.notes) {
+      enqueue(
+        { kind: "updateExerciseNotes", sessionId, sessionExerciseId: exercise.id, notes },
+        notes ? `Updated ${exercise.exerciseName} notes` : `Cleared ${exercise.exerciseName} notes`,
+      );
+    }
     let unit = formData.get("weightUnit");
     let fields = {
       sessionId,
@@ -156,7 +163,6 @@ export function RunSession({
       weight: parseNumber(formData, "weight"),
       weightUnit: isWeightUnit(unit) ? unit : defaultUnit,
       reps: parseNumber(formData, "reps"),
-      notes: optionalText(formData, "notes"),
     };
     let summary = `${formatSet(fields)} · ${exercise.exerciseName}`;
     if (editingSet) {
@@ -208,7 +214,6 @@ export function RunSession({
         <span className={styles.previousSetLabel}>
           <span className={styles.previousSetIndex}>Set {index + 1}</span>
           <span>{formatSet(set)}</span>
-          {set.notes ? <span className={styles.previousSetNotes}>{set.notes}</span> : null}
           <ChangeStatusMarker entityId={set.id} />
         </span>
         <span className={styles.setActions}>
@@ -272,6 +277,7 @@ export function RunSession({
       {lastPerformance?.settings ? (
         <p className={styles.lastTime}>Last time settings: {lastPerformance.settings}</p>
       ) : null}
+      {lastPerformance?.notes ? <p className={styles.lastTime}>Last time notes: {lastPerformance.notes}</p> : null}
 
       {setsBeforeForm.length > 0 ? (
         <ul className={styles.previousSets}>
@@ -304,6 +310,15 @@ export function RunSession({
             Seat, pin, grip… applies to every set of this exercise.
           </span>
         </div>
+        <label className={styles.field}>
+          Notes
+          <textarea
+            name="notes"
+            rows={2}
+            defaultValue={(exercise.notes ?? lastPerformance?.notes) ?? undefined}
+            className={styles.textarea}
+          />
+        </label>
         <fieldset className={styles.fieldset}>
           <legend className={styles.setLegend}>
             Set {editingSet ? editingIndex + 1 : exercise.sets.length + 1}
@@ -345,15 +360,6 @@ export function RunSession({
               inputMode="numeric"
               defaultValue={editingSet?.reps ?? undefined}
               className={styles.input}
-            />
-          </label>
-          <label className={styles.field}>
-            Notes
-            <textarea
-              name="notes"
-              rows={2}
-              defaultValue={editingSet?.notes ?? undefined}
-              className={styles.textarea}
             />
           </label>
         </fieldset>

@@ -2,7 +2,7 @@ import type { SessionWithSets } from "./data";
 
 export type ExportFormat = "json" | "csv";
 
-const CSV_HEADER = ["Date", "Session notes", "Exercise", "Settings", "Weight", "Unit", "Reps", "Set notes"];
+const CSV_HEADER = ["Date", "Session notes", "Exercise", "Settings", "Exercise notes", "Weight", "Unit", "Reps"];
 
 function toJson(sessions: SessionWithSets[]) {
   let data = sessions.map((session) => ({
@@ -11,12 +11,8 @@ function toJson(sessions: SessionWithSets[]) {
     exercises: session.exercises.map((exercise) => ({
       name: exercise.exerciseName,
       settings: exercise.settings,
-      sets: exercise.sets.map(({ weight, weightUnit, reps, notes }) => ({
-        weight,
-        weightUnit,
-        reps,
-        notes,
-      })),
+      notes: exercise.notes,
+      sets: exercise.sets.map(({ weight, weightUnit, reps }) => ({ weight, weightUnit, reps })),
     })),
   }));
   return JSON.stringify(data, null, 2);
@@ -35,10 +31,10 @@ function toCsv(sessions: SessionWithSets[]) {
     let sessionCells = [session.createdAt, session.notes];
     if (session.exercises.length === 0) rows.push([...sessionCells]);
     for (let exercise of session.exercises) {
-      let exerciseCells = [...sessionCells, exercise.exerciseName, exercise.settings];
+      let exerciseCells = [...sessionCells, exercise.exerciseName, exercise.settings, exercise.notes];
       if (exercise.sets.length === 0) rows.push(exerciseCells);
       for (let set of exercise.sets) {
-        rows.push([...exerciseCells, set.weight, set.weightUnit, set.reps, set.notes]);
+        rows.push([...exerciseCells, set.weight, set.weightUnit, set.reps]);
       }
     }
   }

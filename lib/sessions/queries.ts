@@ -15,14 +15,14 @@ const SESSION_WITH_SETS_SELECT = `
     position,
     exerciseId:exercise_id,
     settings,
+    notes,
     exercise:exercises(name),
     sets(
       id,
       performedAt:performed_at,
       weight,
       weightUnit:weight_unit,
-      reps,
-      notes
+      reps
     )
   )
 `;
@@ -33,6 +33,7 @@ type SessionWithSetsRow = Omit<SessionWithSets, "exercises"> & {
     position: number;
     exerciseId: string;
     settings: string | null;
+    notes: string | null;
     exercise: unknown;
     sets: LoggedSet[];
   }[];

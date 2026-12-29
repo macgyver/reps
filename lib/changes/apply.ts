@@ -41,6 +41,7 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
           exerciseId: p.exerciseId,
           exerciseName: p.exerciseName,
           settings: null,
+          notes: null,
           sets: [],
         },
       ].sort((a, b) => a.position - b.position);
@@ -50,6 +51,8 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
       );
     } else if (p.kind === "updateExerciseSettings") {
       exercises = exercises.map((e) => (e.id === p.sessionExerciseId ? { ...e, settings: p.settings } : e));
+    } else if (p.kind === "updateExerciseNotes") {
+      exercises = exercises.map((e) => (e.id === p.sessionExerciseId ? { ...e, notes: p.notes } : e));
     } else if (p.kind === "removeSessionExercise") {
       exercises = exercises.filter((e) => e.id !== p.sessionExerciseId);
     } else if (p.kind === "reorderSessionExercises") {
@@ -71,7 +74,6 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
                   weight: p.weight,
                   weightUnit: p.weightUnit,
                   reps: p.reps,
-                  notes: p.notes,
                 },
               ],
             },
@@ -83,9 +85,7 @@ export function applyToSession<T extends Session | SessionWithSets>(session: T, 
           : {
               ...e,
               sets: e.sets.map((s) =>
-                s.id === p.setId
-                  ? { ...s, weight: p.weight, weightUnit: p.weightUnit, reps: p.reps, notes: p.notes }
-                  : s,
+                s.id === p.setId ? { ...s, weight: p.weight, weightUnit: p.weightUnit, reps: p.reps } : s,
               ),
             },
       );

@@ -8,6 +8,7 @@ export type SessionExercise = {
   exerciseId: string;
   exerciseName: string;
   settings: string | null;
+  notes: string | null;
 };
 
 export type Session = {
@@ -25,7 +26,6 @@ export type LoggedSet = {
   weight: number | null;
   weightUnit: WeightUnit;
   reps: number | null;
-  notes: string | null;
 };
 
 
@@ -77,6 +77,7 @@ export async function getLastUsedDates(excludeSessionId: string): Promise<Record
 export type LastPerformance = {
   performedAt: string;
   settings: string | null;
+  notes: string | null;
   sets: { weight: number | null; weightUnit: WeightUnit; reps: number | null }[];
 };
 
@@ -92,7 +93,7 @@ export async function getLastPerformances(
   let supabase = await createClient();
   let { data, error } = await supabase
     .from("session_exercises")
-    .select("exerciseId:exercise_id, settings, session:sessions(createdAt:created_at), sets(weight, weightUnit:weight_unit, reps)")
+    .select("exerciseId:exercise_id, settings, notes, session:sessions(createdAt:created_at), sets(weight, weightUnit:weight_unit, reps)")
     .in("exercise_id", exerciseIds)
     .neq("session_id", excludeSessionId)
     .order("performed_at", { referencedTable: "sets" });
@@ -107,7 +108,7 @@ export async function getLastPerformances(
 
     let current = latestByExercise.get(row.exerciseId);
     if (!current || session.createdAt > current.performedAt) {
-      latestByExercise.set(row.exerciseId, { performedAt: session.createdAt, settings: row.settings, sets: row.sets });
+      latestByExercise.set(row.exerciseId, { performedAt: session.createdAt, settings: row.settings, notes: row.notes, sets: row.sets });
     }
   }
 

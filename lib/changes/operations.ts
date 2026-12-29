@@ -94,6 +94,14 @@ export async function runChange(
           .eq("id", payload.sessionExerciseId)
           .abortSignal(signal),
       );
+    case "updateExerciseNotes":
+      return check(
+        await supabase
+          .from("session_exercises")
+          .update({ notes: payload.notes })
+          .eq("id", payload.sessionExerciseId)
+          .abortSignal(signal),
+      );
     case "removeSessionExercise":
       return check(
         await supabase
@@ -118,7 +126,6 @@ export async function runChange(
           weight: payload.weight,
           weight_unit: payload.weightUnit,
           reps: payload.reps,
-          notes: payload.notes,
           performed_at: payload.performedAt,
         }),
       );
@@ -126,7 +133,7 @@ export async function runChange(
       return check(
         await supabase
           .from("sets")
-          .update({ weight: payload.weight, weight_unit: payload.weightUnit, reps: payload.reps, notes: payload.notes })
+          .update({ weight: payload.weight, weight_unit: payload.weightUnit, reps: payload.reps })
           .eq("id", payload.setId)
           .abortSignal(signal),
       );

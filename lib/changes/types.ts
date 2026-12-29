@@ -19,7 +19,6 @@ export type SetFields = {
   weight: number | null;
   weightUnit: WeightUnit;
   reps: number | null;
-  notes: string | null;
 };
 
 export type ChangePayload =
@@ -47,6 +46,7 @@ export type ChangePayload =
       exerciseName: string;
     }
   | { kind: "updateExerciseSettings"; sessionExerciseId: string; sessionId: string; settings: string | null }
+  | { kind: "updateExerciseNotes"; sessionExerciseId: string; sessionId: string; notes: string | null }
   | { kind: "removeSessionExercise"; sessionExerciseId: string; sessionId: string }
   // Session exercise ids in their new order; each takes its index as position.
   | { kind: "reorderSessionExercises"; sessionId: string; order: string[] }

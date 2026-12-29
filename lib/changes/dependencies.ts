@@ -43,6 +43,7 @@ export function getRefs(payload: ChangePayload): Refs {
         writes: [payload.sessionExerciseId],
       };
     case "updateExerciseSettings":
+    case "updateExerciseNotes":
       return { creates: [], requires: [payload.sessionExerciseId], writes: [payload.sessionExerciseId] };
     case "removeSessionExercise":
       return {

@@ -79,6 +79,7 @@ export const sessionExercises = pgTable("session_exercises", {
   // Free-text equipment setup (seat height, pin, grip…) for the whole
   // exercise in this session, rather than per set.
   settings: text("settings"),
+  notes: text("notes"),
 }, () => [
   ownRows(
     "session_exercises_all_own",
@@ -95,7 +96,6 @@ export const sets = pgTable("sets", {
   weight: numeric("weight", { mode: "number" }),
   weightUnit: weightUnit("weight_unit").notNull().default("lbs"),
   reps: integer("reps"),
-  notes: text("notes"),
 }, () => [
   ownRows(
     "sets_all_own",

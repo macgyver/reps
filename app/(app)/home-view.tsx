@@ -45,9 +45,9 @@ function SessionDetails({ session }: { session: SessionWithSets }) {
                     <Fragment key={set.id}>
                       {index > 0 ? ", " : null}
                       <span className={styles.set}>{formatSet(set)}</span>
-                      {set.notes ? ` (${set.notes})` : null}
                     </Fragment>
                   ))}
+              {exercise.notes ? <span className={styles.detailsMuted}> · {exercise.notes}</span> : null}
             </li>
           ))}
         </ol>

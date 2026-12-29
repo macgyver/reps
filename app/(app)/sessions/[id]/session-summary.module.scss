@@ -107,8 +107,10 @@
 }
 
 .notes {
-  color: var(--muted);
+  margin-top: $space-1;
+  font-size: $font-size-sm;
   font-style: italic;
+  white-space: pre-line;
 }
 
 .empty,
