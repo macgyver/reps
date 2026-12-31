@@ -237,6 +237,28 @@
   font-size: $font-size-sm;
 }
 
+.platesRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: $space-3;
+
+  .plates {
+    flex: 1 1 12rem;
+  }
+}
+
+.platesButton {
+  @include tap-target-sm;
+  padding: 0 $space-2;
+  margin-left: -$space-2;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: $font-size-sm;
+  cursor: pointer;
+}
+
 .formButtons {
   display: flex;
   align-items: center;

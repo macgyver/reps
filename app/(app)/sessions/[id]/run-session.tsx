@@ -8,7 +8,7 @@ import { KeyHint } from "@/components/key-hint";
 import { enqueue } from "@/lib/changes/store";
 import { optionalText, parseNumber } from "@/lib/form";
 import { isModalOpen, isTyping } from "@/lib/keyboard";
-import { plateHint } from "@/lib/plates";
+import { BARBELL, implementFor, implementLabel, plateHint } from "@/lib/plates";
 import type { LastPerformance, LoggedSet, SessionExerciseWithSets } from "@/lib/sessions/data";
 import { formatMonthDay, formatSet, formatSets } from "@/lib/sessions/format";
 import { useIsClient } from "@/lib/use-is-client";
@@ -16,7 +16,7 @@ import { isWeightUnit, WEIGHT_UNITS, type WeightUnit } from "@/lib/weight-units"
 import { SessionDateEditor } from "./session-date-editor";
 import styles from "./run-session.module.scss";
 
-export type FocusTarget = "heading" | "settings";
+export type FocusTarget = "heading" | "weight";
 
 export function StepHeader({
   sessionId,
@@ -123,23 +123,25 @@ export function RunSession({
   preferredWeightUnit: WeightUnit;
 }) {
   let headingRef = useRef<HTMLHeadingElement>(null);
-  let settingsRef = useRef<HTMLInputElement>(null);
   let moveOnRef = useRef<HTMLButtonElement>(null);
   let weightRef = useRef<HTMLInputElement>(null);
   let idPrefix = useId();
   useEffect(() => {
-    (focusTarget === "settings" ? settingsRef : focusTarget === "heading" ? headingRef : null)?.current?.focus();
+    (focusTarget === "weight" ? weightRef : focusTarget === "heading" ? headingRef : null)?.current?.focus();
   }, [focusTarget]);
 
   let [formKey, setFormKey] = useState(0);
-  // Each save remounts the form for the next set; start it at the weight.
-  useEffect(() => {
-    if (formKey) weightRef.current?.focus();
-  }, [formKey]);
   let isClient = useIsClient();
   let [editingSet, setEditingSet] = useState<LoggedSet | null>(null);
+  // Saving, editing or cancelling remounts the form; start it at the weight.
+  let formChanged = useRef(false);
+  useEffect(() => {
+    if (formChanged.current) weightRef.current?.focus();
+    formChanged.current = true;
+  }, [formKey, editingSet]);
   let [deleting, setDeleting] = useState<{ set: LoggedSet; label: string } | null>(null);
   let [typed, setTyped] = useState<{ form: string; weight: number | null; unit: WeightUnit } | null>(null);
+  let [showPlates, setShowPlates] = useState(false);
 
   function saveSet(formData: FormData) {
     let settings = optionalText(formData, "settings");
@@ -177,7 +179,7 @@ export function RunSession({
 
   function saveSetAndMoveOn(formData: FormData) {
     saveSet(formData);
-    if (onNext) onNext("settings");
+    if (onNext) onNext("weight");
     else onFinish();
   }
 
@@ -249,7 +251,11 @@ export function RunSession({
   // The form remounts per set, so what was typed only counts for this one.
   let formId = editingSet ? `edit-${editingSet.id}` : `new-${formKey}`;
   let current = typed?.form === formId ? typed : { weight: defaultWeight, unit: defaultUnit };
-  let plates = plateHint(exercise.exerciseName, current.weight, current.unit);
+  // Barbell, Smith and leg press exercises always show plates; anything else
+  // can ask for a barbell breakdown.
+  let implement = implementFor(exercise.exerciseName);
+  let platesShown = !!implement || showPlates;
+  let plates = platesShown ? plateHint(implement ?? BARBELL, current.weight, current.unit) : null;
 
   return (
     <div className={styles.container}>
@@ -261,7 +267,7 @@ export function RunSession({
         createdAt={createdAt}
         label={`Exercise ${position} of ${total}`}
         onPrev={onPrev}
-        onNext={onNext ? () => onNext("heading") : null}
+        onNext={onNext ? () => onNext("weight") : null}
       />
       <div className={styles.exerciseHeader}>
         <h1 ref={headingRef} id={`${idPrefix}-heading`} tabIndex={-1} className={styles.exerciseName}>{exercise.exerciseName}</h1>
@@ -270,14 +276,16 @@ export function RunSession({
         </Link>
       </div>
       {lastPerformance ? (
-        <p className={styles.lastTime}>
-          Last time{isClient ? ` (${formatMonthDay(lastPerformance.performedAt)})` : null}: {formatSets(lastPerformance.sets, null)}
-        </p>
+        <div className={styles.lastTime}>
+          <p>
+            <strong>Last time</strong>
+            {isClient ? ` (${formatMonthDay(lastPerformance.performedAt)})` : null}
+          </p>
+          {lastPerformance.settings ? <p>Settings: {lastPerformance.settings}</p> : null}
+          <p>{formatSets(lastPerformance.sets, null)}</p>
+          {lastPerformance.notes ? <p>Notes: {lastPerformance.notes}</p> : null}
+        </div>
       ) : null}
-      {lastPerformance?.settings ? (
-        <p className={styles.lastTime}>Last time settings: {lastPerformance.settings}</p>
-      ) : null}
-      {lastPerformance?.notes ? <p className={styles.lastTime}>Last time notes: {lastPerformance.notes}</p> : null}
 
       {setsBeforeForm.length > 0 ? (
         <ul className={styles.previousSets}>
@@ -299,10 +307,9 @@ export function RunSession({
         <div className={styles.field}>
           <label htmlFor={`${idPrefix}-input`}>Settings</label>
           <input
-            ref={settingsRef}
             id={`${idPrefix}-input`}
             name="settings"
-            defaultValue={(exercise.settings ?? lastPerformance?.settings) ?? undefined}
+            defaultValue={(exercise.sets.length ? exercise.settings : lastPerformance?.settings) ?? undefined}
             aria-describedby={`${idPrefix}-heading ${idPrefix}-hint`}
             className={styles.settingsInput}
           />
@@ -310,15 +317,6 @@ export function RunSession({
             Seat, pin, grip… applies to every set of this exercise.
           </span>
         </div>
-        <label className={styles.field}>
-          Notes
-          <textarea
-            name="notes"
-            rows={2}
-            defaultValue={(exercise.notes ?? lastPerformance?.notes) ?? undefined}
-            className={styles.textarea}
-          />
-        </label>
         <fieldset className={styles.fieldset}>
           <legend className={styles.setLegend}>
             Set {editingSet ? editingIndex + 1 : exercise.sets.length + 1}
@@ -342,16 +340,33 @@ export function RunSession({
                 step="any"
                 inputMode="decimal"
                 defaultValue={defaultWeight ?? undefined}
-                aria-describedby={plates ? `${idPrefix}-plates` : undefined}
+                aria-describedby={`${idPrefix}-heading${plates ? ` ${idPrefix}-plates` : ""}`}
                 className={styles.input}
               />
             </label>
           </div>
-          {plates ? (
-            <p id={`${idPrefix}-plates`} className={styles.plates}>
-              {plates}
-            </p>
-          ) : null}
+          {implement ? (
+            plates ? (
+              <p id={`${idPrefix}-plates`} className={styles.plates}>
+                {plates}
+              </p>
+            ) : null
+          ) : (
+            <div className={styles.platesRow}>
+              <button
+                type="button"
+                className={styles.platesButton}
+                aria-expanded={showPlates}
+                aria-controls={`${idPrefix}-plates`}
+                onClick={() => setShowPlates(!showPlates)}
+              >
+                Barbell plates
+              </button>
+              <p id={`${idPrefix}-plates`} className={styles.plates} hidden={!showPlates}>
+                {plates ?? `Enter a weight over the ${implementLabel(BARBELL, current.unit)}.`}
+              </p>
+            </div>
+          )}
           <label className={styles.field}>
             Reps
             <input
@@ -363,6 +378,15 @@ export function RunSession({
             />
           </label>
         </fieldset>
+        <label className={styles.field}>
+          Notes
+          <textarea
+            name="notes"
+            rows={2}
+            defaultValue={exercise.notes ?? undefined}
+            className={styles.textarea}
+          />
+        </label>
 
         <div className={styles.formButtons}>
           <button type="submit" className={styles.logButton} aria-keyshortcuts="Enter">

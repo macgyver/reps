@@ -71,7 +71,7 @@ export function SessionView({
         createdAt={session.createdAt}
         notes={session.notes}
         firstExerciseName={session.exercises[0].exerciseName}
-        onStart={() => navigate(session.exercises[0], "heading")}
+        onStart={() => navigate(session.exercises[0], "weight")}
         focusHeading={focusTarget === "heading"}
       />
     );
@@ -94,7 +94,7 @@ export function SessionView({
       position={currentIndex + 1}
       total={session.exercises.length}
       lastPerformance={lastPerformances[exercise.exerciseId] ?? null}
-      onPrev={() => navigate(prev ?? null, "heading")}
+      onPrev={() => navigate(prev ?? null, prev ? "weight" : "heading")}
       onNext={next ? (focus) => navigate(next, focus) : null}
       onFinish={() => router.push(`/sessions/${session.id}?summary`)}
       focusTarget={focusTarget}

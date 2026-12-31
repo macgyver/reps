@@ -23,9 +23,9 @@ function toPlainText(session: SessionWithSets): string {
   for (let exercise of session.exercises) {
     lines.push("", exercise.exerciseName);
     if (exercise.settings) lines.push(`  Settings: ${exercise.settings}`);
-    if (exercise.notes) lines.push(`  Notes: ${exercise.notes}`);
     if (exercise.sets.length === 0) lines.push("  No sets logged");
     exercise.sets.forEach((set, i) => lines.push(`  ${i + 1}. ${formatSet(set)}`));
+    if (exercise.notes) lines.push(`  Notes: ${exercise.notes}`);
   }
   return lines.join("\n");
 }
@@ -110,9 +110,7 @@ export function SessionSummary({ session }: { session: SessionWithSets }) {
                 Edit
               </Link>
             </div>
-            {exercise.settings ? <p className={styles.settings}>Settings: {exercise.settings}</p> : null}
-            {exercise.notes ? <p className={styles.notes}>{exercise.notes}</p> : null}
-            {exercise.sets.length === 0 ? (
+            {exercise.settings ? <p className={styles.settings}>Settings: {exercise.settings}</p> : null}            {exercise.sets.length === 0 ? (
               <p className={styles.empty}>No sets logged.</p>
             ) : (
               <ul className={styles.setList}>
@@ -124,6 +122,7 @@ export function SessionSummary({ session }: { session: SessionWithSets }) {
                 ))}
               </ul>
             )}
+            {exercise.notes ? <p className={styles.notes}>{exercise.notes}</p> : null}
           </li>
         ))}
       </ol>

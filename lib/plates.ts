@@ -5,19 +5,30 @@ const PLATES: Record<WeightUnit, number[]> = {
   kgs: [25, 20, 15, 10, 5, 2.5, 1.25],
 };
 
+type Implement = { match: string; label: string; base: Record<WeightUnit, number> };
+
+export const BARBELL: Implement = { match: "barbell", label: "barbell", base: { lbs: 44, kgs: 20 } };
+
 // What the empty implement weighs, matched by exercise name, first match wins.
-const BASES = [
+const IMPLEMENTS: Implement[] = [
   { match: "leg press", label: "leg press", base: { lbs: 182, kgs: 83 } },
   { match: "smith", label: "Smith machine", base: { lbs: 68, kgs: 31 } },
-  { match: "barbell", label: "barbell", base: { lbs: 44, kgs: 20 } },
+  BARBELL,
 ];
 
-// e.g. "Per side on a 44 lb barbell: 2 × 45 lb (134 lb total)", the closest
-// load at or under the weight; null for other exercises or no plates.
-export function plateHint(exerciseName: string, weight: number | null, unit: WeightUnit): string | null {
+export function implementFor(exerciseName: string): Implement | undefined {
   let name = exerciseName.toLowerCase();
-  let implement = BASES.find(({ match }) => name.includes(match));
-  if (!implement || weight === null) return null;
+  return IMPLEMENTS.find(({ match }) => name.includes(match));
+}
+
+export function implementLabel(implement: Implement, unit: WeightUnit) {
+  return `${implement.base[unit]} ${unit.slice(0, -1)} ${implement.label}`;
+}
+
+// e.g. "Per side on a 44 lb barbell: 2 × 45 lb (134 lb total)", the closest
+// load at or under the weight; null when no plates are needed.
+export function plateHint(implement: Implement, weight: number | null, unit: WeightUnit): string | null {
+  if (weight === null) return null;
   let base = implement.base[unit];
   let left = (weight - base) / 2;
   if (!(left > 0)) return null;
@@ -31,5 +42,5 @@ export function plateHint(exerciseName: string, weight: number | null, unit: Wei
   if (!parts.length) return null;
   let label = unit.slice(0, -1);
   let total = left > 1e-9 ? ` (${+(weight - left * 2).toFixed(2)} ${label} total)` : "";
-  return `Per side on a ${base} ${label} ${implement.label}: ${parts.join(", ")} ${label}${total}`;
+  return `Per side on a ${implementLabel(implement, unit)}: ${parts.join(", ")} ${label}${total}`;
 }
